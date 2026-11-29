@@ -2,6 +2,13 @@
 import parking as pk
 
 
+def test_order_note_jen_s_limity():
+    assert pk.order_note({}) == ""
+    assert pk.order_note({"parking_places": [{"name": "Dvůr"}]}) == ""
+    note = pk.order_note({"parking_places": [{"name": "Garáž", "max_height_cm": 200}]})
+    assert "NEJDŘÍV" in note and "nejbližší" in note
+
+
 def test_to_cm_units():
     assert pk.to_cm("1,90") == 190
     assert pk.to_cm("1.9 m") == 190

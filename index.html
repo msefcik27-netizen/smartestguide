@@ -1838,7 +1838,7 @@ function openEdit(id){
   const _bedWarn = h.bed_count_warning ? `<div style="background:rgba(255,149,0,.1);border:1px solid rgba(255,149,0,.4);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:13px"><div style="font-weight:700;color:#ff9500;margin-bottom:4px">⚠️ Nesouhlasí počet lůžek</div><div style="color:var(--muted);line-height:1.6">Registrace: <strong style="color:var(--text)">${h.registered_bed_count} lůžek</strong>, scraping: <strong style="color:var(--text)">${h.scraped_bed_count} lůžek</strong> (rozdíl <strong style="color:#ff9500">${h.bed_count_diff_pct}%</strong>). Fakturuje se registrovaná hodnota.</div></div>` : '';
   const _priceLbl = h.is_free ? '0 € · zdarma' : (calcPriceNum(h.bed_count||0)+' €/měs');
   const _originLbl = h.origin==='automatic' ? '🤖 Automatický (landing)' : '✋ Ruční (admin)';
-  const _meta = `<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;font-size:12px;color:var(--muted)"><span>Cena: <strong style="color:${h.is_free?'var(--success)':'var(--accent2)'}">${_priceLbl}</strong></span><span>Vznik: <strong style="color:var(--text)">${_originLbl}</strong></span>${(h.url||h.source_url)?`<span>Web: <a href="${esc(h.url||h.source_url)}" target="_blank" style="color:var(--accent)">otevřít ↗</a></span>`:''}</div>`;
+  const _meta = `<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;font-size:12px;color:var(--muted)"><span>Cena: <strong style="color:${h.is_free?'var(--success)':'var(--accent2)'}">${_priceLbl}</strong></span><span>Vznik: <strong style="color:var(--text)">${_originLbl}</strong></span>${(h.url||h.source_url)?`<span>Web: <a href="${esc(h.url||h.source_url)}" target="_blank" style="color:var(--accent)">otevřít ↗</a></span>`:''}<span title="Hosté se na hotel mohou ptát i ve vlastním AI asistentovi (ChatGPT, Claude). Odpovídá Alex z podkladů hotelu. Zapínejte jen na žádost hotelu.">AI asistenti (ChatGPT, Claude): <strong style="color:${h.ai_assistants_on===true?'var(--success)':'var(--text)'}">${h.ai_assistants_on===true?'zapnuto':'vypnuto'}</strong> <button onclick="toggleAiAssistants('${h.id}',${h.ai_assistants_on!==true})" style="padding:2px 8px;font-size:10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer">${h.ai_assistants_on===true?'vypnout':'zapnout'}</button></span></div>`;
   let html=`
     <div style="font-family:var(--font-head);font-size:18px;font-weight:700;margin-bottom:4px">${esc(h.name||'Bez názvu')}</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Klikni na hodnotu pro editaci, nebo změň v poli a ulož.</div>
@@ -2015,6 +2015,20 @@ async function toggleSubscription(id, activate){
   }catch(e){addLog('error','Chyba předplatného: '+e.message,'billing');toast('Chyba: '+e.message,'err');}
 }
 
+async function toggleAiAssistants(id, on){
+  const h=all_hotels.find(x=>x.id===id);
+  if(!confirm(on
+    ? `Zapnout hotelu "${h?.name||id}" napojení pro AI asistenty?\n\nNa hotel se pak může kdokoli zeptat ve svém AI asistentovi (ChatGPT, Claude), ne jen ubytovaný host. Odpovídá Alex z podkladů hotelu. Zapínejte jen na žádost hotelu.`
+    : `Vypnout hotelu "${h?.name||id}" napojení pro AI asistenty?`)) return;
+  try{
+    const r=await fetch(`${API}/api/hotels/${id}/ai-assistants`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:on})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    if(h) h.ai_assistants_on=on;
+    addLog(on?'ok':'warn',`AI asistenti ${on?'zapnuti':'vypnuti'}: ${h?.name}`,'hotel');
+    toast(on?'✅ AI asistenti zapnuti':'AI asistenti vypnuti',on?'ok':'warn');
+    loadHotels();
+  }catch(e){addLog('error','Chyba u AI asistentů: '+e.message,'hotel');toast('Chyba: '+e.message,'err');}
+}
 async function toggleFree(id, makeFree){
   const h=all_hotels.find(x=>x.id===id);
   if(!confirm(makeFree

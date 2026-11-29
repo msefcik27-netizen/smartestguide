@@ -2425,6 +2425,14 @@ _MEAL_WORDS = ("breakfast", "snídan", "snidan", "frühstück", "fruhstuck", "co
                "dinner", "večeř", "vecer", "polopenz", "half board", "halbpension", "abendessen", "lunch", "oběd", "obed",
                "plná penze", "full board", "vollpension")
 
+# Parkování se platí za auto a noc. „Za pokoj a noc“ je jen vnitřní jednotka výpočtu — hostovi se slovo
+# „pokoj“ u ceny parkování říkat nesmí (připomínka z 29. 11. 2026: „600 Kč za noc a pokoj“).
+_PARKING_UNIT_LBL = "per night (the price is per car and night; NEVER say 'per room' / 'za pokoj' for parking)"
+
+def _is_parking_item(name) -> bool:
+    n = str(name or "").lower()
+    return any(w in n for w in ("parking", "parkov", "parkplatz", "garage", "garáž", "garaz"))
+
 def _item_qty(it: dict) -> dict:
     """Co host na kartě nastavuje: osoby (can_count), násobitel dnů/nocí (can_nights + qty_label)
     a jestli má smysl ptát se na čas (time_hint). Jídlo se počítá na DNY, i když hotel zvolil
@@ -2501,6 +2509,7 @@ _PORTAL_PROTECTED = {
     "subscription_paid_beds", "stripe_customer_id", "stripe_subscription_id",
     "acquired_by", "referral_code", "acquired_at", "trial_used", "trial_start",
     "is_free",
+    "ai_assistants_on", "ai_assistants_off",   # napojení pro AI asistenty zapíná jen hlavní správce
     "learned_answers",   # mění se jen přes /api/hotel-portal/learn* (čištění textu, strop počtu)
 }
 
@@ -2957,6 +2966,20 @@ def set_hotel_free(hotel_id: str, data: dict = Body(default={})):
     h["updated_at"] = datetime.utcnow().isoformat()
     db_save(db)
     return {"status": "ok", "is_free": is_free}
+
+@app.post("/api/hotels/{hotel_id}/ai-assistants")
+def set_hotel_ai_assistants(hotel_id: str, data: dict = Body(default={})):
+    """Zapne/vypne hotelu napojení pro AI asistenty (/mcp). Výchozí stav je VYPNUTO — zapíná jen hlavní
+    správce, když o to hotel požádá (29. 11. 2026). Bez zapnutí se hotel přes napojení nedá najít ani se ho ptát."""
+    db = db_load()
+    h = db["hotels"].get(hotel_id)
+    if not h:
+        raise HTTPException(404, "Hotel nenalezen")
+    on = data.get("on") is True
+    h["ai_assistants_on"] = on
+    h["updated_at"] = datetime.utcnow().isoformat()
+    db_save(db)
+    return {"status": "ok", "ai_assistants_on": on}
 
 @app.delete("/api/hotels/{hotel_id}")
 def delete_hotel(hotel_id: str, request: Request, hard: bool = False):
@@ -7004,6 +7027,7 @@ def get_guest_hotel(hotel_id: str):
         "pms_write_items",
         # Obchodní a provozní údaje hotelu — průvodce hosta je nepotřebuje (25. 11. 2026).
         "subscription_price", "subscription_paid_beds", "subscription_start", "is_free",
+        "ai_assistants_on", "ai_assistants_off",
         "pms_health_checked_at", "pms_last_ok_at", "pms_unit_count", "portal_last_edit",
         "origin", "created_at", "updated_at")}
     # Jen boolean — guest app podle něj nabídne „propojit pobyt" (žádné PMS detaily ven)
@@ -7775,6 +7799,9 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
                         "flat": "once per stay", "person_once": "per person"}.get(it["unit"], "")
             if q["qty_label"] == "days":
                 unit_lbl = unit_lbl.replace("per night", "per day")
+            _is_parking = _is_parking_item(it.get("name"))
+            if _is_parking and it["unit"] == "room":
+                unit_lbl = _PARKING_UNIT_LBL
             _pr = f"{it['price']:g}" if isinstance(it["price"], float) else str(it["price"])
             price_txt = f"{_pr} {it['currency']}".strip() + (f" {unit_lbl}" if unit_lbl else "")
             act = {"kind": "item", "service_id": it["id"], "title": it["name"], "dates": [day], "count": 1,
@@ -7788,6 +7815,8 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
             lines.append(f"- {it['name']}: PLATNÁ CENA {price_txt} (tuto cenu řekni hostovi; pokud profil hotelu uvádí u této "
                          f"položky jinou částku, je zastaralá a NESMÍŠ ji použít), den {pms_layer.date_wd(day)} — potvrzením odejde požadavek recepci, "
                          f"která ho vyřídí; odpověď recepce host dostane do chatu; zrušit v chatu jde do {int(wr.get('pms_write_cancel_hour') or 20)}:00 dne před službou")
+            if _is_parking and parking.order_note(h) and parking.order_note(h) not in lines:
+                lines.append(parking.order_note(h))
         if ext:
             n = _nights_from_message(message)
             # Titulek i popis si přeloží appka hosta (title_key); počet nocí host upraví na kartě.
@@ -7906,9 +7935,14 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
             _meal = any(w in (o.get("name") or "").lower() for w in _MEAL_WORDS)
             _unit_lbl = ("per person per day" if (per_person and _meal) else "per person per night" if per_person else
                          "per room per day" if _meal else "per room per night")
+            _is_parking = _is_parking_item(o.get("name"))
+            if _is_parking and not per_person:
+                _unit_lbl = _PARKING_UNIT_LBL
             lines.append(f"- {o['name']}: {count}× {', '.join(pms_layer.date_wd(x) for x in dates)} (den v týdnu říkej přesně takto) = {total:g} {cur} (PLATNÁ CENA {float(unit):g} {cur} {_unit_lbl}; "
                          "říkej ji přesně takto, bez desetinné nuly)"
                          + (" (potvrzením se připíše na účet pokoje)" if mode == "auto" else " (potvrzením odejde požadavek recepci, která ho vyřídí)"))
+            if _is_parking and parking.order_note(h) and parking.order_note(h) not in lines:
+                lines.append(parking.order_note(h))
             if len(actions) >= 2:
                 break
     # b) prodloužení pobytu — po potvrzení hostem se zapíše rovnou do rezervace (amend), stejně jako služby

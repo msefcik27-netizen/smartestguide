@@ -9,12 +9,14 @@ import sg_mcp
 
 HOTELS = {
     "h1": {"name": "Hotel Grandium Praha", "slug": "hotel-grandium-praha", "city": "Praha", "country": "CZ",
-           "website": "https://grandium.example", "subscription_active": True},
-    "h2": {"name": "Grand Hotel Bohemia", "slug": "grand-bohemia", "city": "Praha", "is_free": True},
-    "h3": {"name": "Archivovaný Grandium", "city": "Brno", "subscription_active": True, "archived": True},
-    "h4": {"name": "Grandium Bez Předplatného", "city": "Brno"},
-    "h5": {"name": "Grandium Vyřazený", "city": "Brno", "subscription_active": True, "ai_assistants_off": True},
-    "h6": {"name": "Pension U Lípy", "slug": "u-lipy", "city": "Praha", "subscription_active": True},
+           "website": "https://grandium.example", "subscription_active": True, "ai_assistants_on": True},
+    "h2": {"name": "Grand Hotel Bohemia", "slug": "grand-bohemia", "city": "Praha", "is_free": True, "ai_assistants_on": True},
+    "h3": {"name": "Archivovaný Grandium", "city": "Brno", "subscription_active": True, "archived": True, "ai_assistants_on": True},
+    "h4": {"name": "Grandium Bez Předplatného", "city": "Brno", "ai_assistants_on": True},
+    "h5": {"name": "Grandium Vyřazený", "city": "Brno", "subscription_active": True, "ai_assistants_on": True, "ai_assistants_off": True},
+    "h6": {"name": "Pension U Lípy", "slug": "u-lipy", "city": "Praha", "subscription_active": True, "ai_assistants_on": True},
+    "h7": {"name": "Hotel Savoy Nezapnutý", "city": "Praha", "subscription_active": True},          # správce nezapnul
+    "h8": {"name": "Hotel Savoy Text", "city": "Praha", "subscription_active": True, "ai_assistants_on": "ano"},
 }
 
 
@@ -48,8 +50,14 @@ def test_match_hotels_does_not_list_clients_by_city_or_generic_word():
 
 
 def test_match_hotels_limit():
-    many = {f"x{i}": {"name": f"Aurora {i}", "subscription_active": True} for i in range(20)}
+    many = {f"x{i}": {"name": f"Aurora {i}", "subscription_active": True, "ai_assistants_on": True} for i in range(20)}
     assert len(sg_mcp.match_hotels(many, "aurora")) == sg_mcp.FIND_MAX
+
+
+def test_napojeni_jen_na_vyzadani():
+    # Bez výslovného zapnutí správcem se hotel přes napojení nenajde (29. 11. 2026).
+    assert sg_mcp.match_hotels(HOTELS, "savoy") == []
+    assert not sg_mcp.listed(HOTELS["h7"]) and not sg_mcp.listed(HOTELS["h8"]) and sg_mcp.listed(HOTELS["h1"])
 
 
 def test_handle_initialize_negotiates_version():

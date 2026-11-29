@@ -146,6 +146,25 @@ LPG / CNG, CESTA Z PARKOVIŠTĚ A PARKOVACÍ AUTOMAT
 - Cestu z parkoviště do hotelu a návod k parkovacímu automatu podej v jazyce hosta jako krátké očíslované kroky. Přelož je věrně: nic nepřidávej, nevynechávej a neměň pořadí kroků, ceny ani názvy tlačítek (název tlačítka nech i v původním znění v závorce, aby ho host na automatu poznal)."""
 
 
+def has_limits(hotel: dict) -> bool:
+    """Uvedl hotel u některého místa k parkování maximální rozměr vozu?"""
+    return any(p.get(k) for p in places(hotel) for k in ("max_height_cm", "max_width_cm", "max_length_cm"))
+
+
+# Připomínka z 29. 11. 2026: host má nejdřív ověřit, že se do garáže vejde, a teprve potom objednávat.
+ORDER_NOTE = ("PŘED OBJEDNÁNÍM PARKOVÁNÍ (POVINNÉ, kdykoli hostovi nabízíš tlačítko objednávky parkování): parkovací místa "
+              "hotelu mají omezené rozměry vozu. Dřív než zmíníš tlačítko, hosta krátce a výslovně upozorni, ať si NEJDŘÍV "
+              "zkontroluje, jestli se jeho auto vejde: uveď maximální rozměry ze seznamu míst k parkování a nabídni, že to "
+              "ověříš, když napíše značku a model auta. TEPRVE POTOM ať parkování objedná. Dodej jednou větou, že kdyby se "
+              "auto nevešlo, poradíš mu nejbližší jiné místo k zaparkování. Toto upozornění vynech jen tehdy, když už jsi "
+              "v této konverzaci hostovi potvrdila, že se jeho auto vejde.")
+
+
+def order_note(hotel: dict) -> str:
+    """Pokyn pro Alex ke kartě objednávky parkování; prázdný, když hotel žádné limity neuvedl."""
+    return ORDER_NOTE if has_limits(hotel) else ""
+
+
 def prompt_block(hotel: dict) -> str:
     """Blok pro systémový prompt Alex. Prázdný řetězec, když hotel žádná místa nezadal."""
     rows = places(hotel)
