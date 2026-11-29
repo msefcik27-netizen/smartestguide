@@ -58,15 +58,15 @@ def test_jine_jazyky_cislice_jednotlive(lang, vstup, cekam):
 
 
 @pytest.mark.parametrize("lang, vstup, cekam", [
-    ("cs", "Napište na recepce@hotel.cz.", "Napište na recepce, zavináč hotel tečka cé zet."),
-    ("cs", "info@hotel-grandium.com", "info, zavináč hotel pomlčka grandium tečka kom"),
-    ("cs", "jan.novak@pension.eu", "jan tečka novak, zavináč pension tečka é ú"),
-    ("cs", "front_desk@mail.hotel.sk", "front podtržítko desk, zavináč mail tečka hotel tečka es ká"),
-    ("cs", "a@b.se", "a, zavináč b tečka es é"),
-    ("en", "Write to reception@hotel.cz.", "Write to reception, at hotel dot C Z."),
-    ("en", "info@hotel.com", "info, at hotel dot com"),
-    ("de", "info@hotel.de", "info, at hotel Punkt D E"),
-    ("sk", "recepcia@hotel.sk", "recepcia, zavináč hotel bodka S K"),
+    ("cs", "Napište na recepce@hotel.cz.", "Napište na, recepce zavináč hotel tečka cé zet."),
+    ("cs", "info@hotel-grandium.com", "info zavináč hotel pomlčka grandium tečka kom"),
+    ("cs", "jan.novak@pension.eu", "jan tečka novak zavináč pension tečka é ú"),
+    ("cs", "front_desk@mail.hotel.sk", "front podtržítko desk zavináč mail tečka hotel tečka es ká"),
+    ("cs", "a@b.se", "a zavináč b tečka es é"),
+    ("en", "Write to reception@hotel.cz.", "Write to, reception at hotel dot C Z."),
+    ("en", "info@hotel.com", "info at hotel dot com"),
+    ("de", "info@hotel.de", "info at hotel Punkt D E"),
+    ("sk", "recepcia@hotel.sk", "recepcia zavináč hotel bodka S K"),
     ("ja", "info@hotel.jp", "info@hotel.jp"),            # jazyk bez tabulky → beze změny
 ])
 def test_email(lang, vstup, cekam):
@@ -79,7 +79,8 @@ def test_email(lang, vstup, cekam):
     ("en", "See www.hotel.com today.", "See www dot hotel dot com today."),
     ("cs", "Snídaně stojí 250 Kč. Oběd ne.", "Snídaně stojí 250 Kč. Oběd ne."),
     ("cs", "Tel. 224811234, e-mail recepce@hotel.cz.",
-     f"Tel. {TEL}, e-mail recepce, zavináč hotel tečka cé zet."),
+     f"Tel. {TEL}, e-mail, recepce zavináč hotel tečka cé zet."),
+    ("cs", "E-mail: recepce@hotel.cz", "E-mail: recepce zavináč hotel tečka cé zet"),
 ])
 def test_web_a_dohromady(lang, vstup, cekam):
     assert tc.for_speech(vstup, lang) == cekam

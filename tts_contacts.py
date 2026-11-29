@@ -10,7 +10,8 @@ Nález z 26.–27. 11. 2026: „Alex čte stále špatně telefonní čísla a e
 
 Tady se obojí přepíše do podoby, jak to člověk diktuje:
   „224811234“            → „dvě stě dvacet čtyři, osm set jedenáct, dvě stě třicet čtyři“
-  „recepce@hotel.cz“     → „recepce, zavináč hotel tečka cé zet“
+  „na recepce@hotel.cz“  → „na, recepce zavináč hotel tečka cé zet“
+    (pauza je PŘED adresou, uvnitř adresy žádná — připomínka z 29. 11. 2026)
 Hotel tedy NEMUSÍ číslo zapisovat s mezerami — na zápisu nezáleží.
 
 Mění se jen text posílaný do hlasu. V chatu zůstává adresa i číslo tak, jak je.
@@ -154,7 +155,7 @@ _CS_PISMENA = {"a": "á", "b": "bé", "c": "cé", "d": "dé", "e": "é", "f": "e
                "v": "vé", "w": "dvojité vé", "x": "iks", "y": "ypsilon", "z": "zet"}
 
 _EMAIL_RE = re.compile(
-    r"(?<![\w.+\-])([A-Za-z0-9][\w.+\-]*)@([A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+)")
+    r"(?:(?<=\w)( ))?(?<![\w.+\-])([A-Za-z0-9][\w.+\-]*)@([A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+)")
 _WEB_TLD = "cz|com|sk|eu|net|org|info|de|at|pl|hu|it|fr|es|uk|ch"
 _WEB_RE = re.compile(
     r"(?<![\w@.\-/])(www\.)?((?:[A-Za-z0-9\-]+\.)+)(" + _WEB_TLD + r")\b(?![\w@\-])",
@@ -193,7 +194,9 @@ def emails_for_speech(text: str, lang: str) -> str:
     zav = _ZNAKY[lang][0]
 
     def _rep(m):
-        return f"{_cast(m.group(1), lang)}, {zav} {_domena(m.group(2), lang)}"
+        # Čárka (pauza) patří před adresu, ne před zavináč: „napište na, recepce zavináč…“
+        pred = ", " if m.group(1) else ""
+        return f"{pred}{_cast(m.group(2), lang)} {zav} {_domena(m.group(3), lang)}"
     return _EMAIL_RE.sub(_rep, text)
 
 
