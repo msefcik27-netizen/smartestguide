@@ -1318,6 +1318,19 @@ Object.assign(UI_T.uk,{order_persons:'Осіб',order_nights:'Ночей',order_
   my_room:'🛎 Мій номер',mr_title:'Номер вашої кімнати',mr_submit:'Зберегти',forget_room:'🔓 Забути номер',
   room_saved:'✅ Записано — номер {room}. Замовлення й запити тепер ідуть прямо на рецепцію з номером вашої кімнати.',
   room_forgotten:'🔓 Номер кімнати видалено. Назвіть його знову, коли захочете щось замовити.',cancel_title:'Скасування',cancel_btn:'Скасувати послугу',cancel_note:'Послугу буде вилучено з вашого бронювання та рахунку номера.',cancel_this:'Скасувати це замовлення'});
+// Pole „Číslo pokoje" na kartě objednávky (nabídka bez známého pokoje — need_room)
+(function(){ const R={
+  en:['Room number','Please fill in your room number first.'],
+  cs:['Číslo pokoje','Vyplňte prosím nejdřív číslo pokoje.'],
+  sk:['Číslo izby','Vyplňte prosím najprv číslo izby.'],
+  de:['Zimmernummer','Bitte geben Sie zuerst Ihre Zimmernummer ein.'],
+  fr:['Numéro de chambre','Veuillez d\'abord indiquer votre numéro de chambre.'],
+  it:['Numero di camera','Inserisca prima il numero della camera.'],
+  es:['Número de habitación','Indique primero su número de habitación.'],
+  pl:['Numer pokoju','Najpierw podaj numer pokoju.'],
+  ru:['Номер комнаты','Сначала укажите номер комнаты.'],
+  uk:['Номер кімнати','Спочатку вкажіть номер кімнати.']};
+  Object.keys(R).forEach(l=>{ if(UI_T[l]) Object.assign(UI_T[l],{order_room:R[l][0],order_need_room:R[l][1]}); }); })();
 function uiT(k){ const d=UI_T[guestLang]||UI_T.en; return (d[k]!==undefined)?d[k]:UI_T.en[k]; }
 const NAV_T={cs:'Navigovat',sk:'Navigovať',en:'Navigate',de:'Route',fr:'Itinéraire',it:'Indicazioni',es:'Cómo llegar',pl:'Nawiguj',ru:'Маршрут',uk:'Маршрут'};
 function navLabel(){ return NAV_T[guestLang]||NAV_T.en; }
@@ -1609,13 +1622,15 @@ function showOrderCards(actions){
     const qtyLbl=a.qty_label==='days'?uiT('order_days'):uiT('order_nights');
     const nights=extOpts?stepperHtml(a.id,uiT('order_nights'),'onts',a.nights||1,'orderExtNights'):a.can_nights?stepperHtml(a.id,qtyLbl,'onts',a.nights||1,'orderNights'):'';
     const noteRow=(isItem||(isExt&&a.kind==='item'))?`<input type="text" maxlength="200" placeholder="${a.time_hint?uiT('order_time_ph'):uiT('order_note_ph')}" oninput="orderNote('${a.id}',this.value)" style="${inp};margin:6px 0 4px">`:'';
+    // Pokoj server nezná → host ho vyplní tady (dřív se Alex doptával textem a karta nepřišla)
+    const roomRow=a.need_room?`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="font-size:12.5px;color:var(--muted);min-width:92px">${uiT('order_room')}</span><input type="text" data-room="1" maxlength="12" autocomplete="off" placeholder="121" value="${escapeHtmlOrder(roomNumber||'')}" oninput="this.style.borderColor=''" style="${inp};width:auto;flex:1;min-width:0"></div>`:'';
     const d=document.createElement('div');
     d.className='msg bot'; d.id='order-'+a.id;
     d.innerHTML=`<div class="msg-av" style="background:linear-gradient(90deg,#00d4aa 0%,#00d4aa 60%,#FF6B00 100%);color:#fff;font-weight:800">✦</div>
       <div class="msg-body"><div class="msg-bubble" style="min-width:250px;max-width:340px">
         <div id="otitle-${a.id}" style="font-weight:700;font-size:14px;margin-bottom:6px">${isCancel?'🗑':isExt?'🛏':'🛎'} ${escapeHtmlOrder(title)}</div>
         ${isItem?'':`<div id="osub-${a.id}" style="font-size:12.5px;color:var(--muted);margin-bottom:4px">${subtitle}</div>`}
-        ${dateRow}${persons}${nights}${noteRow}
+        ${roomRow}${dateRow}${persons}${nights}${noteRow}
         ${price?`<div id="oprice-${a.id}" style="font-size:16px;font-weight:800;margin:8px 0 10px">${escapeHtmlOrder(price)}</div>`:''}
         <div style="font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:12px">${note}</div>
         <div style="display:flex;gap:8px">
@@ -1654,8 +1669,14 @@ function forgetCancelAction(actId){
 }
 async function confirmOrder(id, attempt){
   const card=document.getElementById('order-'+id); if(!card) return;
-  const btns=card.querySelectorAll('button'); btns.forEach(b=>{b.disabled=true;b.style.opacity='.55';b.style.cursor='default';});
   const err=card.querySelector('.order-err');
+  // Karta bez známého pokoje: bez čísla pokoje se nic neposílá (recepce by nevěděla, komu to patří)
+  const roomInp=card.querySelector('input[data-room]');
+  const roomVal=roomInp?(roomInp.value||'').trim():'';
+  const needRoom=()=>{ err.textContent=uiT('order_need_room'); err.style.display='block'; roomInp.style.borderColor='#ff4f6a'; roomInp.focus(); };
+  if(roomInp && !roomVal){ needRoom(); return; }
+  err.style.display='none';
+  const btns=card.querySelectorAll('button'); btns.forEach(b=>{b.disabled=true;b.style.opacity='.55';b.style.cursor='default';});
   // Zápis do hotelového systému trvá několik vteřin — bez odezvy to vypadalo, že klepnutí nezabralo
   const main=card.querySelector('button[data-main]'); if(main){ if(!main.dataset.lbl) main.dataset.lbl=main.textContent; main.textContent='⏳ '+main.dataset.lbl+'…'; }
   const unlock=()=>{ btns.forEach(b=>{b.disabled=false;b.style.opacity='';b.style.cursor='pointer';}); if(main&&main.dataset.lbl) main.textContent=main.dataset.lbl; };
@@ -1668,9 +1689,17 @@ async function confirmOrder(id, attempt){
         count:(ORDER_STATE[id]&&ORDER_STATE[id].can)?ORDER_STATE[id].count:null,
         nights:(ORDER_STATE[id]&&ORDER_STATE[id].canN)?ORDER_STATE[id].nights:null,
         start:(ORDER_STATE[id]&&ORDER_STATE[id].start)||null,
-        note:(ORDER_STATE[id]&&ORDER_STATE[id].note)||null})});
+        note:(ORDER_STATE[id]&&ORDER_STATE[id].note)||null,
+        room:roomVal||null})});
     let d=null; try{ d=await r.json(); }catch(e){}
+    if(r.ok && d && d.status==='need_room' && roomInp){ unlock(); needRoom(); return; }
     if(r.ok && d && d.message){
+      // Pokoj z karty si appka zapamatuje — další objednávky už se na něj neptají
+      if(roomVal && d.status==='ok' && !roomNumber){
+        roomNumber=roomVal; roomMode='typed'; roomArrival='';
+        try{ localStorage.setItem('sg_stay_'+hotelId, JSON.stringify({room:roomNumber, mode:'typed'})); sessionStorage.setItem('sg_room', roomNumber); }catch(e){}
+        setQuickReplies();
+      }
       card.remove();
       if(d.done==='cancelled'||d.done==='requested'||d.done==='too_late'||d.status==='expired') forgetCancelAction(id);   // zrušení proběhlo / token spotřebován
       addBot(d.message,{cancelAction:d.cancel_action||null});

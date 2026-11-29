@@ -729,7 +729,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.43"
+APP_VERSION = "0.5.44"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -7745,16 +7745,13 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
               ([it for it in items if _service_matches((message or "") + "\n" + (context or ""), it)] if (wants and not ext) else [])
         if not (hit or ext):
             return [], ""
-        if not room:
-            if wants:
-                # Chce objednat, ale bez pokoje nemá recepce co vyřídit — zeptat se, karta až pak.
-                return [], ("OBJEDNÁNÍ V CHATU: host chce objednat/prodloužit, ale neznáš číslo jeho pokoje. "
-                            "Zeptej se ho na číslo pokoje (jak je na klíči/dveřích) a řekni, že pak požadavek "
-                            "rovnou pošleš recepci. Nic jiného neslibuj, nic nedopočítávej.")
-            names = ", ".join(f"{it['name']} ({it['price']} {it['currency']})".strip() for it in hit[:2])
-            return [], (f"OBJEDNÁNÍ V CHATU: hotel umožňuje objednat přes tebe: {names}. Odpověz na dotaz a "
-                        "přirozeně dodej, že pokud chce objednat, stačí napsat číslo pokoje a ty to pošleš recepci. "
-                        "Nic nedopočítávej.")
+        # Bez známého pokoje se karta ukáže TAKY — s polem „Číslo pokoje" přímo na ní (need_room).
+        # Dřív se Alex jen doptával textem, takže tentýž dotaz dal na zařízení s uloženým pokojem
+        # kartu a na jiném (mobil) jen větu „napište mi číslo pokoje" (nález uživatele 29. 11. 2026).
+        need_room = not room
+        _room_line = (f"\nPokoj hosta: {room}." if room else
+                      "\nČíslo pokoje hosta NEZNÁŠ — vyplní ho sám do pole přímo na kartě pod tvou odpovědí. "
+                      "NEPTEJ se na číslo pokoje a nežádej, aby ti ho psal do chatu.")
         from datetime import date, timedelta
         tomorrow = (date.today() + timedelta(days=1)).isoformat()
         day = date.today().isoformat() if _DAY_TODAY_RE.search(message or "") else tomorrow
@@ -7763,12 +7760,12 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
             for it in hit[:2]:
                 act = {"kind": "item", "service_id": it["id"], "title": it["name"], "cancel": True, "dates": [], "count": 1,
                        "price": None, "currency": "", "mode": "request", "can_count": False, "can_nights": False, "time_hint": False,
-                       "detail": "cancel"}
+                       "detail": "cancel", "need_room": need_room}
                 act["id"] = _sign_proposal({**act, "hid": hid, "reservation_id": "", "room": room})
                 actions.append(act)
                 lines.append(f"- ZRUŠENÍ: {it['name']} — potvrzením odejde recepci požadavek na zrušení, odpověď přijde hostovi do chatu")
             block = ("ZRUŠENÍ OBJEDNÁVKY — pod tvou odpovědí se hostovi zobrazí TLAČÍTKO 'Zrušit' pro:\n" + "\n".join(lines) +
-                     f"\nPokoj hosta: {room}. Řekni, že zrušení potvrdí tlačítkem a recepce ho vyřídí; sám nic nerušíš. " + _ORDER_TONE)
+                     _room_line + " Řekni, že zrušení potvrdí tlačítkem a recepce ho vyřídí; sám nic nerušíš. " + _ORDER_TONE)
             return actions, block
         for it in hit[:2]:
             q = _item_qty(it)
@@ -7784,7 +7781,7 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
                    "unit_price": float(it["price"]), "days": 1, "unit": it["unit"], "start": day, "nights": 1,
                    # karta podle typu položky (viz _item_qty): snídaně = osoby × dny, parkování = noci, masáž = osoby + čas
                    "can_count": q["can_count"], "can_nights": q["can_nights"], "qty_label": q["qty_label"], "time_hint": q["time_hint"],
-                   "detail": f"1× · {day}"}
+                   "detail": f"1× · {day}", "need_room": need_room}
             act["id"] = _sign_proposal({**act, "hid": hid, "reservation_id": "", "room": room})
             actions.append(act)
             lines.append(f"- {it['name']}: PLATNÁ CENA {price_txt} (tuto cenu řekni hostovi; pokud profil hotelu uvádí u této "
@@ -7795,14 +7792,15 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
             # Titulek i popis si přeloží appka hosta (title_key); počet nocí host upraví na kartě.
             act = {"kind": "item", "service_id": "extension", "title": f"Stay extension +{n} night(s)", "title_key": "extension",
                    "dates": [], "count": n, "nights": n, "can_nights": True, "qty_label": "nights", "can_count": False,
-                   "price": None, "currency": "", "mode": "request", "detail": "reception will confirm availability and price"}
+                   "price": None, "currency": "", "mode": "request", "detail": "reception will confirm availability and price",
+                   "need_room": need_room}
             act["id"] = _sign_proposal({**act, "hid": hid, "reservation_id": "", "room": room})
             actions.append(act)
             lines.append(f"- Prodloužení pobytu o {n} noc/nocí — cenu a dostupnost potvrdí recepce, potvrzením odejde požadavek, "
                          "odpověď přijde hostovi do chatu")
         block = ("OBJEDNÁNÍ V CHATU — VÝJIMKA z pravidla 'nic neobjednávej': pod tvou odpovědí se hostovi zobrazí "
                  "TLAČÍTKO, kterým může poslat recepci požadavek na:\n" + "\n".join(lines) +
-                 f"\nPokoj hosta: {room}.\n"
+                 _room_line + "\n"
                  # Snímek 11. 10.: Alex řekl „garáž za 600 Kč za noc" z profilu, karta pod tím měla 300 CZK.
                  "CENY: cena u položky výše je ZÁVAZNÁ a shoduje se s kartou pod tvou odpovědí — uváděj ji; "
                  "pokud profil hotelu uvádí jinou částku, tu NEPOUŽÍVEJ.\n" + _ORDER_TONE)
@@ -8097,6 +8095,7 @@ class GuestOrderRequest(BaseModel):
     nights: Optional[int] = None     # počet dní/nocí z karty (násobitel; u prodloužení počet nocí); 1–14
     start: Optional[str] = None      # první den YYYY-MM-DD (položky hotelu bez PMS)
     note: Optional[str] = None       # preferovaný čas / poznámka pro recepci (≤200 znaků)
+    room: Optional[str] = None       # číslo pokoje vyplněné na kartě (jen u nabídky bez známého pokoje)
 
 _ORDER_MSG = {
     "booked":    {"en": "✅ Done — {title} is booked and will be charged to your room account (settled at check-out).",
@@ -8618,6 +8617,14 @@ async def guest_order(req: GuestOrderRequest):
     wr = _write_settings(h)
     title = p.get("title", "")
     kind = p.get("kind")
+    if kind == "item" and not (p.get("room") or "").strip():
+        # Nabídka vznikla bez známého pokoje → pokoj přichází z pole na kartě. Bez něj recepce
+        # neví, komu požadavek patří: token se vrátí k použití a karta si o pokoj řekne.
+        _rm = re.sub(r"[^0-9A-Za-z.\-/ ]", "", str(req.room or "")).strip()[:12]
+        if not _rm:
+            _ORDER_USED.pop((req.action_id or "").rsplit(".", 1)[-1], None)
+            return {"status": "need_room"}
+        p["room"] = _rm
     # Parametry z karty: osoby (za osobu), noci + první den (za osobu/pokoj a noc), čas/poznámka.
     # Cena se přepočítá tady, nic z klienta se nebere jako cena.
     if p.get("can_count") and req.count and 1 <= int(req.count) <= int(p.get("max_count") or 10):
