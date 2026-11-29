@@ -2427,7 +2427,9 @@ _MEAL_WORDS = ("breakfast", "snídan", "snidan", "frühstück", "fruhstuck", "co
 
 # Parkování se platí za auto a noc. „Za pokoj a noc“ je jen vnitřní jednotka výpočtu — hostovi se slovo
 # „pokoj“ u ceny parkování říkat nesmí (připomínka z 29. 11. 2026: „600 Kč za noc a pokoj“).
-_PARKING_UNIT_LBL = "per night (the price is per car and night; NEVER say 'per room' / 'za pokoj' for parking)"
+# Popisek slovo pokoj záměrně vůbec neobsahuje: se zákazem „NEVER say per room“ Alex občas hostovi
+# napsala „platí se za vůz, ne za pokoj“ (Durek 29. 11. 2026).
+_PARKING_UNIT_LBL = "per car per night"
 
 def _is_parking_item(name) -> bool:
     n = str(name or "").lower()
@@ -9316,11 +9318,10 @@ _TTS_VOICE = os.getenv("TTS_VOICE", "coral")
 _TTS_PROVIDER = os.getenv("TTS_PROVIDER", "elevenlabs").strip().lower()
 # Klíč se čte funkcí _eleven_key() (env → Nastavení v adminu), ne konstantou —
 # jinak by šel změnit jen restartem služby.
-# Zkušební verze mluví modelem eleven_v3 (Durek 29. 11. 2026: zní lépe, čísla bez anglického
-# přízvuku). Ostrá zůstává na multilingual_v2, dokud se nerozhodne: v3 je 3–6× pomalejší
-# (krátká věta 2–3 s místo 0,6 s, dlouhá odpověď 6 s místo 1 s — měřeno 29. 11. 2026).
-_ELEVEN_MODEL = (os.getenv("ELEVENLABS_MODEL") or "").strip() or (
-    "eleven_v3" if _SEO_IS_STAGING else "eleven_multilingual_v2")
+# Model eleven_v3 zní u čísel líp, ale je 3–6× pomalejší (krátká věta 2–3 s místo 0,6 s, dlouhá
+# odpověď 6 s místo 1 s — měřeno 29. 11. 2026). Po zkoušce na zkušební verzi rozhodl Durek
+# 29. 11. 2026: „Odezva je důležitější. Tedy rychlost.“ → všude zůstává multilingual_v2.
+_ELEVEN_MODEL = (os.getenv("ELEVENLABS_MODEL") or "").strip() or "eleven_multilingual_v2"
 _ELEVEN_VOICE = os.getenv("ELEVENLABS_VOICE", "EXAVITQu4vr4xnSDxMaL")     # Sarah (výchozí ženský)
 _TTS_MODEL = os.getenv("TTS_MODEL", "gpt-4o-mini-tts")
 _TTS_INSTRUCTIONS = os.getenv(

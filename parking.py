@@ -157,7 +157,12 @@ ORDER_NOTE = ("PŘED OBJEDNÁNÍM PARKOVÁNÍ (POVINNÉ, kdykoli hostovi nabíz�
               "zkontroluje, jestli se jeho auto vejde: uveď maximální rozměry ze seznamu míst k parkování a nabídni, že to "
               "ověříš, když napíše značku a model auta. TEPRVE POTOM ať parkování objedná. Dodej jednou větou, že kdyby se "
               "auto nevešlo, poradíš mu nejbližší jiné místo k zaparkování. Toto upozornění vynech jen tehdy, když už jsi "
-              "v této konverzaci hostovi potvrdila, že se jeho auto vejde.")
+              "v této konverzaci hostovi potvrdila, že se jeho auto vejde. "
+              "STÁLÁ PODOBA ODPOVĚDI (ať host dostane pokaždé totéž): 1) kde se parkuje a cena, 2) maximální rozměry "
+              "vozu, 3) nabídka, že ověříš, jestli se auto vejde, 4) věta o nejbližším jiném místě k zaparkování "
+              "(POVINNÁ, nevynechávej ji), 5) jak parkování objednat. Nic dalšího nepřidávej: o LPG a CNG, cestě "
+              "z parkoviště ani o parkovacím automatu mluv jen tehdy, když se na to host zeptá. Cenu řekni jen jako "
+              "částku za vůz a noc a s ničím ji neporovnávej.")
 
 
 def order_note(hotel: dict) -> str:
