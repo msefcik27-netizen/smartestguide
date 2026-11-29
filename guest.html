@@ -264,7 +264,12 @@
     }
     .input-row-top{display:flex;align-items:flex-end;gap:8px;flex:1;min-width:0;order:0}
     .input-row-btns{display:contents}
-    #photo-btn{order:-1;background:var(--card);border:1px solid var(--border);color:var(--muted)}
+    #photo-btn{order:-1;position:relative;background:var(--card);border:1px solid var(--border);color:var(--ink2)}
+    /* Štítek „A文“ = fotoaparát překládá. Bublina s nápovědou se ukáže jednou. */
+    .tr-badge{position:absolute;right:-5px;bottom:-4px;background:var(--teal);color:#04241d;font:800 9.5px/1 system-ui,sans-serif;border-radius:6px;padding:2px 3px;border:1.5px solid var(--surface);letter-spacing:.02em;pointer-events:none}
+    .input-area{position:relative}
+    .photo-hint{position:absolute;left:12px;bottom:calc(100% + 8px);background:var(--teal);color:#04241d;padding:9px 13px;border-radius:12px;font:600 13.5px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:min(300px,calc(100vw - 24px));z-index:5;cursor:pointer}
+    .photo-hint:after{content:"";position:absolute;left:16px;bottom:-6px;width:12px;height:12px;background:var(--teal);transform:rotate(45deg)}
     #voice-btn{order:1}
     .ipt-btn svg{width:20px;height:20px;display:block}
     #msg-input{
@@ -308,8 +313,10 @@
     .hd-note{margin-top:6px;padding-top:6px;border-top:1px solid var(--border);color:var(--accent2)}
     #voice-btn.listening{background:var(--danger);border-color:var(--danger);color:#fff;animation:voicePulse 1s infinite}
     @keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,79,106,.4)}70%{box-shadow:0 0 0 8px rgba(255,79,106,0)}}
-    #send-btn{background:var(--accent);color:#ffffff;order:2}
-    #send-btn:active{background:#d4a843}
+    /* Šipka je šedá, dokud host nic nenapsal; oranžová až je co odeslat (.ready) */
+    #send-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);order:2}
+    #send-btn.ready{background:var(--accent);border-color:var(--accent);color:#ffffff;box-shadow:0 2px 10px rgba(255,107,0,.45)}
+    #send-btn.ready:active{background:#d4a843}
     #send-btn:disabled{opacity:.35}
 
     /* ══ INFO SHEET ══ */
@@ -422,7 +429,7 @@
       <textarea id="msg-input" rows="1" placeholder="Napište zprávu…" onkeydown="onKey(event)" oninput="autoResize(this)"></textarea>
     </div>
     <div class="input-row-btns">
-      <button class="ipt-btn" id="photo-btn" onclick="triggerPhoto()" title="Přeložit menu" aria-label="Photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+      <button class="ipt-btn" id="photo-btn" onclick="triggerPhoto()" title="Přeložit menu" aria-label="Přeložit jídelní lístek z fotky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span class="tr-badge" aria-hidden="true">A文</span></button>
       <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="translateMenu(event)"/>
       <button class="ipt-btn" id="voice-btn" onclick="toggleVoice()" aria-label="Voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg></button>
       <button class="ipt-btn" id="send-btn" onclick="sendMsg()" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
@@ -987,6 +994,7 @@ async function loadHotel(){
       document.getElementById('onboarding').style.display='none';
       document.getElementById('chat-screen').classList.add('show');
       applyGuestLangUI();
+      setTimeout(showPhotoHint,600);
       // Přidej WhatsApp tlačítko do quick replies pokud je nastaveno
   if(hotelData.whatsapp_reception || hotelData.whatsapp_number){
     const waNum = (hotelData.whatsapp_reception || hotelData.whatsapp_number).replace(/\s/g,'');
@@ -1129,61 +1137,61 @@ const UI_T={
   cs:{ob_title:'Váš osobní<br>concierge Alex',ob_desc:'Jsem tu pro vás 24/7. Zeptejte se mě na cokoliv o hotelu, okolí nebo službách.',
       feats:['💬 Chat','🎤 Hlas','🌤 Počasí','🗺 Okolí','🌍 100+ jazyků'],name_label:'Vaše jméno (volitelné)',name_ph:'Jak vám mám říkat?',
       lang_label:'Jazyk komunikace',start_btn:'Spustit SMARTEST GUIDE',msg_ph:'Napište zprávu…',
-      offline:'📡 Jste offline — zobrazuji uložené informace o hotelu',t_weather:'Počasí',t_info:'Info o hotelu',t_menu:'Přeložit menu',
+      offline:'📡 Jste offline — zobrazuji uložené informace o hotelu',t_weather:'Počasí',t_info:'Info o hotelu',t_menu:'Přeložit menu',t_photo:'Přeložit jídelní lístek z fotky',t_photo_hint:'Vyfoťte jídelní lístek, přeložím vám ho.',
       wa_help:'Dobrý den, potřebuji pomoc s ubytováním.',wa_guest:'Dobrý den, jsem host hotelu {hotel}{dept}. Potřebuji pomoc.',
       wa_title:'Kontaktovat oddělení',dept_reception:'📞 Recepce',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Restaurace',dept_sport:'🏊 Sport'},
   sk:{ob_title:'Váš osobný<br>concierge Alex',ob_desc:'Som tu pre vás 24/7. Opýtajte sa ma na čokoľvek o hoteli, okolí alebo službách.',
       feats:['💬 Chat','🎤 Hlas','🌤 Počasie','🗺 Okolie','🌍 100+ jazykov'],name_label:'Vaše meno (voliteľné)',name_ph:'Ako vám mám hovoriť?',
       lang_label:'Jazyk komunikácie',start_btn:'Spustiť SMARTEST GUIDE',msg_ph:'Napíšte správu…',
-      offline:'📡 Ste offline — zobrazujem uložené informácie o hoteli',t_weather:'Počasie',t_info:'Info o hoteli',t_menu:'Preložiť menu',
+      offline:'📡 Ste offline — zobrazujem uložené informácie o hoteli',t_weather:'Počasie',t_info:'Info o hoteli',t_menu:'Preložiť menu',t_photo:'Preložiť jedálny lístok z fotky',t_photo_hint:'Odfoťte jedálny lístok, preložím vám ho.',
       wa_help:'Dobrý deň, potrebujem pomoc s ubytovaním.',wa_guest:'Dobrý deň, som hosť hotela {hotel}{dept}. Potrebujem pomoc.',
       wa_title:'Kontaktovať oddelenie',dept_reception:'📞 Recepcia',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Reštaurácia',dept_sport:'🏊 Šport'},
   en:{ob_title:'Your personal<br>concierge Alex',ob_desc:'I\'m here for you 24/7. Ask me anything about the hotel, the area or our services.',
       feats:['💬 Chat','🎤 Voice','🌤 Weather','🗺 Nearby','🌍 100+ languages'],name_label:'Your name (optional)',name_ph:'What should I call you?',
       lang_label:'Chat language',start_btn:'Start SMARTEST GUIDE',msg_ph:'Type a message…',
-      offline:'📡 You\'re offline — showing saved hotel info',t_weather:'Weather',t_info:'Hotel info',t_menu:'Translate menu',
+      offline:'📡 You\'re offline — showing saved hotel info',t_weather:'Weather',t_info:'Hotel info',t_menu:'Translate menu',t_photo:'Translate a menu from a photo',t_photo_hint:'Take a photo of a menu and I\'ll translate it for you.',
       wa_help:'Hello, I need help with my stay.',wa_guest:'Hello, I\'m a guest at {hotel}{dept}. I need assistance.',
       wa_title:'Contact a department',dept_reception:'📞 Reception',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Restaurant',dept_sport:'🏊 Sport'},
   de:{ob_title:'Ihr persönlicher<br>Concierge Alex',ob_desc:'Ich bin rund um die Uhr für Sie da. Fragen Sie mich alles über das Hotel, die Umgebung oder unsere Services.',
       feats:['💬 Chat','🎤 Stimme','🌤 Wetter','🗺 Umgebung','🌍 100+ Sprachen'],name_label:'Ihr Name (optional)',name_ph:'Wie darf ich Sie nennen?',
       lang_label:'Sprache',start_btn:'SMARTEST GUIDE starten',msg_ph:'Nachricht schreiben…',
-      offline:'📡 Sie sind offline — gespeicherte Hotelinformationen',t_weather:'Wetter',t_info:'Hotelinfo',t_menu:'Menü übersetzen',
+      offline:'📡 Sie sind offline — gespeicherte Hotelinformationen',t_weather:'Wetter',t_info:'Hotelinfo',t_menu:'Menü übersetzen',t_photo:'Speisekarte per Foto übersetzen',t_photo_hint:'Fotografieren Sie die Speisekarte, ich übersetze sie für Sie.',
       wa_help:'Guten Tag, ich brauche Hilfe mit meiner Unterkunft.',wa_guest:'Guten Tag, ich bin Gast im {hotel}{dept}. Ich brauche Hilfe.',
       wa_title:'Abteilung kontaktieren',dept_reception:'📞 Rezeption',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Restaurant',dept_sport:'🏊 Sport'},
   fr:{ob_title:'Votre concierge<br>personnel Alex',ob_desc:'Je suis là pour vous 24h/24. Demandez-moi tout sur l\'hôtel, les environs ou nos services.',
       feats:['💬 Chat','🎤 Voix','🌤 Météo','🗺 Alentours','🌍 100+ langues'],name_label:'Votre nom (facultatif)',name_ph:'Comment puis-je vous appeler ?',
       lang_label:'Langue',start_btn:'Démarrer SMARTEST GUIDE',msg_ph:'Écrivez un message…',
-      offline:'📡 Vous êtes hors ligne — informations enregistrées',t_weather:'Météo',t_info:'Infos hôtel',t_menu:'Traduire le menu',
+      offline:'📡 Vous êtes hors ligne — informations enregistrées',t_weather:'Météo',t_info:'Infos hôtel',t_menu:'Traduire le menu',t_photo:'Traduire un menu à partir d\'une photo',t_photo_hint:'Prenez le menu en photo, je vous le traduis.',
       wa_help:'Bonjour, j\'ai besoin d\'aide concernant mon séjour.',wa_guest:'Bonjour, je suis client de {hotel}{dept}. J\'ai besoin d\'aide.',
       wa_title:'Contacter un service',dept_reception:'📞 Réception',dept_wellness:'💆 Bien-être / Spa',dept_restaurant:'🍽️ Restaurant',dept_sport:'🏊 Sport'},
   it:{ob_title:'Il vostro concierge<br>personale Alex',ob_desc:'Sono qui per voi 24/7. Chiedetemi qualsiasi cosa sull\'hotel, i dintorni o i servizi.',
       feats:['💬 Chat','🎤 Voce','🌤 Meteo','🗺 Dintorni','🌍 100+ lingue'],name_label:'Il vostro nome (facoltativo)',name_ph:'Come posso chiamarvi?',
       lang_label:'Lingua',start_btn:'Avvia SMARTEST GUIDE',msg_ph:'Scrivi un messaggio…',
-      offline:'📡 Sei offline — informazioni salvate',t_weather:'Meteo',t_info:'Info hotel',t_menu:'Traduci il menu',
+      offline:'📡 Sei offline — informazioni salvate',t_weather:'Meteo',t_info:'Info hotel',t_menu:'Traduci il menu',t_photo:'Traduci il menu da una foto',t_photo_hint:'Fotografate il menu e ve lo traduco.',
       wa_help:'Buongiorno, ho bisogno di aiuto con il soggiorno.',wa_guest:'Buongiorno, sono ospite di {hotel}{dept}. Ho bisogno di aiuto.',
       wa_title:'Contatta un reparto',dept_reception:'📞 Reception',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Ristorante',dept_sport:'🏊 Sport'},
   es:{ob_title:'Su concierge<br>personal Alex',ob_desc:'Estoy aquí para usted 24/7. Pregúnteme lo que quiera sobre el hotel, los alrededores o los servicios.',
       feats:['💬 Chat','🎤 Voz','🌤 Tiempo','🗺 Alrededores','🌍 100+ idiomas'],name_label:'Su nombre (opcional)',name_ph:'¿Cómo puedo llamarle?',
       lang_label:'Idioma',start_btn:'Iniciar SMARTEST GUIDE',msg_ph:'Escriba un mensaje…',
-      offline:'📡 Sin conexión — mostrando información guardada',t_weather:'Tiempo',t_info:'Info del hotel',t_menu:'Traducir menú',
+      offline:'📡 Sin conexión — mostrando información guardada',t_weather:'Tiempo',t_info:'Info del hotel',t_menu:'Traducir menú',t_photo:'Traducir el menú desde una foto',t_photo_hint:'Haga una foto del menú y se lo traduzco.',
       wa_help:'Buenos días, necesito ayuda con mi estancia.',wa_guest:'Buenos días, soy huésped de {hotel}{dept}. Necesito ayuda.',
       wa_title:'Contactar un departamento',dept_reception:'📞 Recepción',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Restaurante',dept_sport:'🏊 Deporte'},
   pl:{ob_title:'Twój osobisty<br>concierge Alex',ob_desc:'Jestem tu dla Ciebie 24/7. Zapytaj mnie o cokolwiek — hotel, okolicę lub usługi.',
       feats:['💬 Chat','🎤 Głos','🌤 Pogoda','🗺 Okolica','🌍 100+ języków'],name_label:'Twoje imię (opcjonalnie)',name_ph:'Jak mam się do Ciebie zwracać?',
       lang_label:'Język',start_btn:'Uruchom SMARTEST GUIDE',msg_ph:'Napisz wiadomość…',
-      offline:'📡 Jesteś offline — zapisane informacje o hotelu',t_weather:'Pogoda',t_info:'Info o hotelu',t_menu:'Przetłumacz menu',
+      offline:'📡 Jesteś offline — zapisane informacje o hotelu',t_weather:'Pogoda',t_info:'Info o hotelu',t_menu:'Przetłumacz menu',t_photo:'Przetłumacz menu ze zdjęcia',t_photo_hint:'Zrób zdjęcie menu, a przetłumaczę je.',
       wa_help:'Dzień dobry, potrzebuję pomocy z zakwaterowaniem.',wa_guest:'Dzień dobry, jestem gościem hotelu {hotel}{dept}. Potrzebuję pomocy.',
       wa_title:'Skontaktuj się z działem',dept_reception:'📞 Recepcja',dept_wellness:'💆 Wellness / Spa',dept_restaurant:'🍽️ Restauracja',dept_sport:'🏊 Sport'},
   ru:{ob_title:'Ваш персональный<br>консьерж Алекс',ob_desc:'Я к вашим услугам 24/7. Спросите меня о чём угодно — об отеле, окрестностях или услугах.',
       feats:['💬 Чат','🎤 Голос','🌤 Погода','🗺 Окрестности','🌍 100+ языков'],name_label:'Ваше имя (необязательно)',name_ph:'Как к вам обращаться?',
       lang_label:'Язык',start_btn:'Запустить SMARTEST GUIDE',msg_ph:'Напишите сообщение…',
-      offline:'📡 Вы офлайн — сохранённая информация об отеле',t_weather:'Погода',t_info:'Об отеле',t_menu:'Перевести меню',
+      offline:'📡 Вы офлайн — сохранённая информация об отеле',t_weather:'Погода',t_info:'Об отеле',t_menu:'Перевести меню',t_photo:'Перевести меню по фото',t_photo_hint:'Сфотографируйте меню — я его переведу.',
       wa_help:'Здравствуйте, мне нужна помощь с проживанием.',wa_guest:'Здравствуйте, я гость отеля {hotel}{dept}. Мне нужна помощь.',
       wa_title:'Связаться с отделом',dept_reception:'📞 Ресепшен',dept_wellness:'💆 Велнес / Спа',dept_restaurant:'🍽️ Ресторан',dept_sport:'🏊 Спорт'},
   uk:{ob_title:'Ваш персональний<br>консьєрж Алекс',ob_desc:'Я до ваших послуг 24/7. Запитайте мене про будь-що — готель, околиці чи послуги.',
       feats:['💬 Чат','🎤 Голос','🌤 Погода','🗺 Околиці','🌍 100+ мов'],name_label:'Ваше ім\'я (необов\'язково)',name_ph:'Як до вас звертатися?',
       lang_label:'Мова',start_btn:'Запустити SMARTEST GUIDE',msg_ph:'Напишіть повідомлення…',
-      offline:'📡 Ви офлайн — збережена інформація про готель',t_weather:'Погода',t_info:'Про готель',t_menu:'Перекласти меню',
+      offline:'📡 Ви офлайн — збережена інформація про готель',t_weather:'Погода',t_info:'Про готель',t_menu:'Перекласти меню',t_photo:'Перекласти меню з фото',t_photo_hint:'Сфотографуйте меню — я його перекладу.',
       wa_help:'Доброго дня, мені потрібна допомога з проживанням.',wa_guest:'Доброго дня, я гість готелю {hotel}{dept}. Потрібна допомога.',
       wa_title:'Зв\'язатися з відділом',dept_reception:'📞 Рецепція',dept_wellness:'💆 Велнес / Спа',dept_restaurant:'🍽️ Ресторан',dept_sport:'🏊 Спорт'},
 };
@@ -1310,6 +1318,19 @@ Object.assign(UI_T.uk,{order_persons:'Осіб',order_nights:'Ночей',order_
   my_room:'🛎 Мій номер',mr_title:'Номер вашої кімнати',mr_submit:'Зберегти',forget_room:'🔓 Забути номер',
   room_saved:'✅ Записано — номер {room}. Замовлення й запити тепер ідуть прямо на рецепцію з номером вашої кімнати.',
   room_forgotten:'🔓 Номер кімнати видалено. Назвіть його знову, коли захочете щось замовити.',cancel_title:'Скасування',cancel_btn:'Скасувати послугу',cancel_note:'Послугу буде вилучено з вашого бронювання та рахунку номера.',cancel_this:'Скасувати це замовлення'});
+// Pole „Číslo pokoje" na kartě objednávky (nabídka bez známého pokoje — need_room)
+(function(){ const R={
+  en:['Room number','Please fill in your room number first.'],
+  cs:['Číslo pokoje','Vyplňte prosím nejdřív číslo pokoje.'],
+  sk:['Číslo izby','Vyplňte prosím najprv číslo izby.'],
+  de:['Zimmernummer','Bitte geben Sie zuerst Ihre Zimmernummer ein.'],
+  fr:['Numéro de chambre','Veuillez d\'abord indiquer votre numéro de chambre.'],
+  it:['Numero di camera','Inserisca prima il numero della camera.'],
+  es:['Número de habitación','Indique primero su número de habitación.'],
+  pl:['Numer pokoju','Najpierw podaj numer pokoju.'],
+  ru:['Номер комнаты','Сначала укажите номер комнаты.'],
+  uk:['Номер кімнати','Спочатку вкажіть номер кімнати.']};
+  Object.keys(R).forEach(l=>{ if(UI_T[l]) Object.assign(UI_T[l],{order_room:R[l][0],order_need_room:R[l][1]}); }); })();
 function uiT(k){ const d=UI_T[guestLang]||UI_T.en; return (d[k]!==undefined)?d[k]:UI_T.en[k]; }
 const NAV_T={cs:'Navigovat',sk:'Navigovať',en:'Navigate',de:'Route',fr:'Itinéraire',it:'Indicazioni',es:'Cómo llegar',pl:'Nawiguj',ru:'Маршрут',uk:'Маршрут'};
 function navLabel(){ return NAV_T[guestLang]||NAV_T.en; }
@@ -1327,8 +1348,21 @@ function applyGuestLangUI(){
   const ob=document.getElementById('offline-banner'); if(ob) ob.textContent=uiT('offline');
   const wb=document.getElementById('weather-btn'); if(wb) wb.title=uiT('t_weather');
   const ib=document.getElementById('info-btn'); if(ib) ib.title=uiT('t_info');
-  const pb=document.getElementById('photo-btn'); if(pb) pb.title=uiT('t_menu');
+  const pb=document.getElementById('photo-btn'); if(pb){ pb.title=uiT('t_menu'); pb.setAttribute('aria-label',uiT('t_photo')); }
+  const ph=document.getElementById('photo-hint'); if(ph) ph.textContent='📷 '+uiT('t_photo_hint');
 }
+// Jednorázová nápověda u fotoaparátu: ukáže se jen při první návštěvě, po klepnutí zmizí.
+function hidePhotoHint(){ const h=document.getElementById('photo-hint'); if(h) h.remove(); }
+function showPhotoHint(){
+  try{ if(localStorage.getItem('sg_photo_hint')==='1') return; localStorage.setItem('sg_photo_hint','1'); }catch(e){ return; }
+  const pb=document.getElementById('photo-btn'), area=document.querySelector('.input-area');
+  if(!pb||!area||document.getElementById('photo-hint')) return;
+  const h=document.createElement('div'); h.className='photo-hint'; h.id='photo-hint'; h.setAttribute('role','status');
+  h.textContent='📷 '+uiT('t_photo_hint'); h.onclick=hidePhotoHint;
+  h.style.left=Math.max(8,pb.offsetLeft-2)+'px';
+  area.appendChild(h);
+}
+function updSend(){ const i=document.getElementById('msg-input'), b=document.getElementById('send-btn'); if(i&&b) b.classList.toggle('ready', i.value.trim().length>0); }
 function showInstallTip(){
   if(!isPwaInstalled()) addBot(INSTALL_TIP[guestLang] || INSTALL_TIP['en']);
 }
@@ -1361,6 +1395,7 @@ function startChat(){
   setTimeout(()=>{
     document.getElementById('onboarding').style.display='none';
     document.getElementById('chat-screen').classList.add('show');
+    setTimeout(showPhotoHint,600);
   },300);
 
   document.getElementById('hdr-hotel-name').textContent=hotelData.name||'Hotel';
@@ -1587,13 +1622,15 @@ function showOrderCards(actions){
     const qtyLbl=a.qty_label==='days'?uiT('order_days'):uiT('order_nights');
     const nights=extOpts?stepperHtml(a.id,uiT('order_nights'),'onts',a.nights||1,'orderExtNights'):a.can_nights?stepperHtml(a.id,qtyLbl,'onts',a.nights||1,'orderNights'):'';
     const noteRow=(isItem||(isExt&&a.kind==='item'))?`<input type="text" maxlength="200" placeholder="${a.time_hint?uiT('order_time_ph'):uiT('order_note_ph')}" oninput="orderNote('${a.id}',this.value)" style="${inp};margin:6px 0 4px">`:'';
+    // Pokoj server nezná → host ho vyplní tady (dřív se Alex doptával textem a karta nepřišla)
+    const roomRow=a.need_room?`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="font-size:12.5px;color:var(--muted);min-width:92px">${uiT('order_room')}</span><input type="text" data-room="1" maxlength="12" autocomplete="off" placeholder="121" value="${escapeHtmlOrder(roomNumber||'')}" oninput="this.style.borderColor=''" style="${inp};width:auto;flex:1;min-width:0"></div>`:'';
     const d=document.createElement('div');
     d.className='msg bot'; d.id='order-'+a.id;
     d.innerHTML=`<div class="msg-av" style="background:linear-gradient(90deg,#00d4aa 0%,#00d4aa 60%,#FF6B00 100%);color:#fff;font-weight:800">✦</div>
       <div class="msg-body"><div class="msg-bubble" style="min-width:250px;max-width:340px">
         <div id="otitle-${a.id}" style="font-weight:700;font-size:14px;margin-bottom:6px">${isCancel?'🗑':isExt?'🛏':'🛎'} ${escapeHtmlOrder(title)}</div>
         ${isItem?'':`<div id="osub-${a.id}" style="font-size:12.5px;color:var(--muted);margin-bottom:4px">${subtitle}</div>`}
-        ${dateRow}${persons}${nights}${noteRow}
+        ${roomRow}${dateRow}${persons}${nights}${noteRow}
         ${price?`<div id="oprice-${a.id}" style="font-size:16px;font-weight:800;margin:8px 0 10px">${escapeHtmlOrder(price)}</div>`:''}
         <div style="font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:12px">${note}</div>
         <div style="display:flex;gap:8px">
@@ -1632,8 +1669,14 @@ function forgetCancelAction(actId){
 }
 async function confirmOrder(id, attempt){
   const card=document.getElementById('order-'+id); if(!card) return;
-  const btns=card.querySelectorAll('button'); btns.forEach(b=>{b.disabled=true;b.style.opacity='.55';b.style.cursor='default';});
   const err=card.querySelector('.order-err');
+  // Karta bez známého pokoje: bez čísla pokoje se nic neposílá (recepce by nevěděla, komu to patří)
+  const roomInp=card.querySelector('input[data-room]');
+  const roomVal=roomInp?(roomInp.value||'').trim():'';
+  const needRoom=()=>{ err.textContent=uiT('order_need_room'); err.style.display='block'; roomInp.style.borderColor='#ff4f6a'; roomInp.focus(); };
+  if(roomInp && !roomVal){ needRoom(); return; }
+  err.style.display='none';
+  const btns=card.querySelectorAll('button'); btns.forEach(b=>{b.disabled=true;b.style.opacity='.55';b.style.cursor='default';});
   // Zápis do hotelového systému trvá několik vteřin — bez odezvy to vypadalo, že klepnutí nezabralo
   const main=card.querySelector('button[data-main]'); if(main){ if(!main.dataset.lbl) main.dataset.lbl=main.textContent; main.textContent='⏳ '+main.dataset.lbl+'…'; }
   const unlock=()=>{ btns.forEach(b=>{b.disabled=false;b.style.opacity='';b.style.cursor='pointer';}); if(main&&main.dataset.lbl) main.textContent=main.dataset.lbl; };
@@ -1646,9 +1689,17 @@ async function confirmOrder(id, attempt){
         count:(ORDER_STATE[id]&&ORDER_STATE[id].can)?ORDER_STATE[id].count:null,
         nights:(ORDER_STATE[id]&&ORDER_STATE[id].canN)?ORDER_STATE[id].nights:null,
         start:(ORDER_STATE[id]&&ORDER_STATE[id].start)||null,
-        note:(ORDER_STATE[id]&&ORDER_STATE[id].note)||null})});
+        note:(ORDER_STATE[id]&&ORDER_STATE[id].note)||null,
+        room:roomVal||null})});
     let d=null; try{ d=await r.json(); }catch(e){}
+    if(r.ok && d && d.status==='need_room' && roomInp){ unlock(); needRoom(); return; }
     if(r.ok && d && d.message){
+      // Pokoj z karty si appka zapamatuje — další objednávky už se na něj neptají
+      if(roomVal && d.status==='ok' && !roomNumber){
+        roomNumber=roomVal; roomMode='typed'; roomArrival='';
+        try{ localStorage.setItem('sg_stay_'+hotelId, JSON.stringify({room:roomNumber, mode:'typed'})); sessionStorage.setItem('sg_room', roomNumber); }catch(e){}
+        setQuickReplies();
+      }
       card.remove();
       if(d.done==='cancelled'||d.done==='requested'||d.done==='too_late'||d.status==='expired') forgetCancelAction(id);   // zrušení proběhlo / token spotřebován
       addBot(d.message,{cancelAction:d.cancel_action||null});
@@ -1878,7 +1929,7 @@ async function sendMsg(){
   const text=inp.value.trim();
   if(!text||isTyping)return;
   _ttsStopAll(); wakeTouch();   // nová zpráva = Alex přestane číst tu předchozí
-  inp.value='';inp.style.height='auto';
+  inp.value='';inp.style.height='auto';updSend();hidePhotoHint();
   if(REPLY_ORDER){ await sendReplyToReception(text); return; }   // zpráva recepci, ne Alexovi
   document.getElementById('send-btn').disabled=true;
   isTyping=true;
@@ -2441,6 +2492,7 @@ async function loadHelpdesk(){
 
 // ══ PŘEKLAD MENU (FOTO) ══════════════════════
 function triggerPhoto(){
+  hidePhotoHint();
   document.getElementById('photo-input').click();
 }
 
@@ -2508,7 +2560,7 @@ const PHOTO_ERROR = {
 
 // ══ UTILS ═════════════════════════════════════
 function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
-function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,90)+'px';}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,90)+'px';updSend();}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
 // ══ PWA ══════════════════════════════════════
