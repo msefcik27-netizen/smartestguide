@@ -9271,6 +9271,16 @@ Guest name: {req.guest_name or 'Guest'}"""
                 _usage = {k: int(_usage.get(k) or 0) + int(_usage3.get(k) or 0) for k in ("input_tokens", "output_tokens")}
         except Exception as e:
             logging.warning("Druhý průchod pro parkování selhal: %s", e)
+    # Nabídka parkování (karta objednávky) bez věty o LPG/CNG → jeden opravný průchod (parking.FUEL_FIX).
+    if (not _car and any(_is_parking_item(a.get("title")) for a in (order_actions or []))
+            and parking.fuel_missing(h, _raw)):
+        try:
+            _raw4, _usage4 = await _alex(pms_extra_blocks + [parking.FUEL_FIX], messages)
+            if parking.strip_marker(_raw4) and not parking.fuel_missing(h, _raw4):
+                _raw = _raw4
+            _usage = {k: int(_usage.get(k) or 0) + int(_usage4.get(k) or 0) for k in ("input_tokens", "output_tokens")}
+        except Exception as e:
+            logging.warning("Opravný průchod pro LPG/CNG selhal: %s", e)
     reply = _alex_feminine_fix(parking.strip_marker(re.sub(r"\s*\[\[EXT\]\]\s*", " ", _raw)))
     # Slovo azbukou v odpovědi psané latinkou (24. 11. 2026, tester: „Персонал") → přepsat.
     try:

@@ -169,6 +169,22 @@ ORDER_NOTE = ("PŘED OBJEDNÁNÍM PARKOVÁNÍ (POVINNÉ, kdykoli hostovi nabíz�
               "a s ničím ji neporovnávej.")
 
 
+# Pojistka k pokynu výše: věta o LPG a CNG má u nabídky parkování zaznít POKAŽDÉ (Durek 29. 11. 2026,
+# „vidím to jako důležité“). Model ji i s pokynem jednou z pěti vynechal → server to pozná a nechá
+# odpověď napsat znovu. Zkratky LPG a CNG se píšou stejně ve všech jazycích psaných latinkou.
+FUEL_FIX = ("OPRAVA PŘEDCHOZÍ ODPOVĚDI: v odpovědi o parkování chyběla věta, jestli do garáže nebo na parkoviště "
+            "smějí auta na LPG a CNG. Napiš odpověď znovu ve stejné stavbě a tuto větu do ní POVINNĚ zařaď, "
+            "přesně podle seznamu míst k parkování, se zkratkami LPG a CNG.")
+
+
+def fuel_missing(hotel: dict, reply) -> bool:
+    """True, když hotel u některého místa uvedl LPG/CNG a odpověď o tom mlčí."""
+    if not any(p.get("lpg") or p.get("cng") for p in places(hotel)):
+        return False
+    t = str(reply or "").upper()
+    return "LPG" not in t and "CNG" not in t
+
+
 def order_note(hotel: dict) -> str:
     """Pokyn pro Alex ke kartě objednávky parkování; prázdný, když hotel žádné limity neuvedl."""
     return ORDER_NOTE if has_limits(hotel) else ""
