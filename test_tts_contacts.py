@@ -83,3 +83,14 @@ def test_email(lang, vstup, cekam):
 ])
 def test_web_a_dohromady(lang, vstup, cekam):
     assert tc.for_speech(vstup, lang) == cekam
+
+
+def test_ladeni_hlasu_jen_na_zkusebni_verzi():
+    raw = {"engine": "elevenlabs", "voice": "A" * 20, "model": "eleven_v3", "stability": 5, "speed": "0.9",
+           "style": "x", "use_speaker_boost": True, "neco": 1}
+    assert tc.test_params(raw, False) == {}
+    assert tc.test_params(raw, True) == {
+        "engine": "elevenlabs", "voice": "A" * 20, "model": "eleven_v3",
+        "voice_settings": {"stability": 1.0, "speed": 0.9, "use_speaker_boost": True}}
+    assert tc.test_params({"voice": "../x", "model": "cokoli", "engine": "jiny"}, True) == {}
+    assert tc.test_params("text", True) == {}

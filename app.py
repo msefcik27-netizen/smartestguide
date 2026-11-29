@@ -9795,6 +9795,12 @@ class GuestTTSRequest(BaseModel):
     language: Optional[str] = None  # informativní; hlas je vícejazyčný
     hotel_id: Optional[str] = None  # pro měření nákladů per hotel
     device_id: Optional[str] = None # limit per zařízení (hotelová WiFi = jedna IP)
+    test: Optional[dict] = None     # ladění hlasu — JEN zkušební verze, ostrá pole ignoruje
+
+# Ladění hlasu na zkušební verzi (29. 11. 2026, „zní jako robot“): poslechové varianty se
+# generují přes stejný endpoint, jen s jiným hlasem / modelem / nastavením. Ostrá verze
+# pole `test` nečte vůbec; i na zkušební projdou jen hodnoty z povolených seznamů a mezí.
+# Očista hodnot: tts_contacts.test_params (testy v test_tts_contacts.py).
 
 @app.post("/api/guest/tts")
 async def guest_tts(req: GuestTTSRequest, request: Request):
@@ -9840,14 +9846,18 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
         text = _slav_numbers_for_speech(_lang2, text)
     text = _re2.sub(r"\b0?(\d{1,2}):00\b", r"\1", text)
     _ek = _eleven_key()   # Railway proměnná, jinak klíč uložený v Nastavení administrace
+    _tt = tts_contacts.test_params(req.test, _SEO_IS_STAGING)
+    _e_voice = _tt["voice"] if (_tt.get("voice") and _tt.get("engine") != "openai") else _ELEVEN_VOICE
+    _e_set = {"stability": 0.5, "similarity_boost": 0.75, **(_tt.get("voice_settings") or {})}
+    _o_voice = _tt["voice"] if (_tt.get("engine") == "openai" and _tt.get("voice") in tts_contacts.TEST_OPENAI_VOICES) else _TTS_VOICE
 
     async def _say_eleven():
         async with httpx.AsyncClient(timeout=30) as client:
             return await client.post(
-                f"https://api.elevenlabs.io/v1/text-to-speech/{_ELEVEN_VOICE}",
+                f"https://api.elevenlabs.io/v1/text-to-speech/{_e_voice}",
                 headers={"xi-api-key": _ek, "Content-Type": "application/json"},
-                json={"text": text, "model_id": _ELEVEN_MODEL,
-                      "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}},
+                json={"text": text, "model_id": _tt.get("model") or _ELEVEN_MODEL,
+                      "voice_settings": _e_set},
             )
 
     async def _say_openai():
@@ -9858,11 +9868,11 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
             return await client.post(
                 "https://api.openai.com/v1/audio/speech",
                 headers={"Authorization": f"Bearer {api_key}"},
-                json={"model": _TTS_MODEL, "voice": _TTS_VOICE, "input": text,
-                      "instructions": _TTS_INSTRUCTIONS, "response_format": "mp3"},
+                json={"model": _TTS_MODEL, "voice": _o_voice, "input": text,
+                      "instructions": _tt.get("instructions") or _TTS_INSTRUCTIONS, "response_format": "mp3"},
             )
 
-    prov = _TTS_PROVIDER
+    prov = _tt.get("engine") or _TTS_PROVIDER
     if prov == "elevenlabs" and not _ek:
         prov = "openai"   # záloha: bez ElevenLabs klíče mluví OpenAI — hosté nikdy bez hlasu
     r = None
@@ -9874,6 +9884,9 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
             r = None
         # Došlé kredity, propadlý tarif nebo výpadek ElevenLabs NESMÍ znamenat němého Alexe —
         # okamžitě a tiše přepneme na OpenAI. Host si ničeho nevšimne, jen se změní barva hlasu.
+        # Při ladění hlasu se na zálohu NEPŘEPÍNÁ — chyba pokusné varianty musí být vidět.
+        if _tt and (r is None or r.status_code != 200):
+            raise HTTPException(502, "Pokusná varianta hlasu selhala: " + (r.text[:300] if r is not None else "bez odpovědi"))
         if r is None or r.status_code != 200:
             if r is not None:
                 logging.warning("ElevenLabs TTS chyba %s: %s — přepínám na OpenAI",

@@ -216,3 +216,36 @@ def for_speech(text: str, lang: str) -> str:
     text = emails_for_speech(text, lang)     # e-mail první: obsahuje doménu i číslice
     text = web_for_speech(text, lang)
     return phones_for_speech(text, lang)
+
+
+# ── LADĚNÍ HLASU NA ZKUŠEBNÍ VERZI ───────────────────────────────────────────
+TEST_MODELS = ("eleven_multilingual_v2", "eleven_v3", "eleven_turbo_v2_5", "eleven_flash_v2_5")
+TEST_OPENAI_VOICES = ("coral", "nova", "shimmer", "sage", "alloy", "marin", "ballad")
+
+
+def test_params(raw, staging: bool) -> dict:
+    """Očistí pokusné nastavení hlasu. Neznámé nebo nesmyslné hodnoty zahodí."""
+    if not (staging and isinstance(raw, dict)):
+        return {}
+    out = {}
+    if raw.get("engine") in ("elevenlabs", "openai"):
+        out["engine"] = raw["engine"]
+    v = str(raw.get("voice") or "")
+    if re.fullmatch(r"[A-Za-z0-9]{20}", v) or v in TEST_OPENAI_VOICES:
+        out["voice"] = v
+    if raw.get("model") in TEST_MODELS:
+        out["model"] = raw["model"]
+    vs = {}
+    for k, lo, hi in (("stability", 0.0, 1.0), ("similarity_boost", 0.0, 1.0), ("style", 0.0, 1.0), ("speed", 0.7, 1.2)):
+        try:
+            if raw.get(k) is not None:
+                vs[k] = min(hi, max(lo, float(raw[k])))
+        except (TypeError, ValueError):
+            pass
+    if isinstance(raw.get("use_speaker_boost"), bool):
+        vs["use_speaker_boost"] = raw["use_speaker_boost"]
+    if vs:
+        out["voice_settings"] = vs
+    if isinstance(raw.get("instructions"), str) and raw["instructions"].strip():
+        out["instructions"] = raw["instructions"].strip()[:1500]
+    return out
