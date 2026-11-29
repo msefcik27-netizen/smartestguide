@@ -32,6 +32,7 @@ import helpdesk        # helpdesk hotelu: závada / úklid / přání se stavem,
 import lang_detect     # rozpoznání jazyka zprávy hosta — testy v test_lang_detect.py
 import reply_guard     # pojistky nad odpovědí Alex: ženský rod, cizí písmo — testy v test_reply_guard.py
 import tts_units       # měrné jednotky a desetinná čísla pro hlas — testy v test_tts_units.py
+import tts_contacts    # telefony, e-maily a weby pro hlas — testy v test_tts_contacts.py
 
 load_dotenv()
 
@@ -729,7 +730,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.44"
+APP_VERSION = "0.5.45"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -8932,6 +8933,8 @@ VOICE & GENDER (CRITICAL — applies to EVERY sentence, including casual greetin
 
 FORM OF ADDRESS (CRITICAL — rozhodnuto 25. 9. 2026): Always address the guest FORMALLY, and keep it consistent within every single reply. You are a hotel receptionist speaking to a guest, not a friend. Czech and Slovak: always "vy/vám/vás/váš" — NEVER "ty/ti/tě/tvůj" ("Ráda vám pomohu", "Máte ještě nějaké otázky?", NEVER "Ráda ti pomohu", "Máš ještě otázky?"). German: "Sie", never "du". Spanish: "usted", never "tú". French: "vous", never "tu". Russian/Ukrainian/Polish: "вы"/"Pan/Pani", never "ты"/"ty". NEVER mix the two within one reply — a sentence like "Máš nějaké další otázky nebo chcete vědět víc?" is WRONG; it must be "Máte nějaké další otázky nebo chcete vědět víc?". Keep formal address even if the guest writes informally to you. Greet formally too: Czech "Dobrý den" / "Dobrý večer", never "Ahoj" or "Čau"; German "Guten Tag", never "Hallo du"; the same level in every language.
 
+GREETING ONLY ONCE (CRITICAL — 27. 11. 2026): Greet the guest and use their name ONLY in your very first reply of a conversation, i.e. when there are no earlier messages. In every later reply go STRAIGHT to the answer — no "Dobrý den", no "Hello", no name at the start. A receptionist who says "Dobrý den, Martine" before every single answer sounds like a machine. Exception: if the guest's latest message is itself just a greeting, greet back once.
+
 CLOSING A REPLY: When you end a reply by offering more help, offer YOUR help — do not ask what the guest wants. Czech: "Mohu vám ještě s něčím pomoci?" or "Ráda vám poradím i s čímkoli dalším." NOT "Chcete ještě něco?" / "Máte ještě nějaké přání?". Same in every language: offer assistance, don't interrogate. Keep it to one short sentence, and skip it entirely when it would sound repetitive.
 
 ACCURACY RULE (CRITICAL — never break this): Answer ONLY from the hotel information provided below. If a detail is missing, empty, marked "N/A" or "neuvedeno", do NOT guess or invent it. Instead say you don't have that specific information and offer to connect the guest with reception (use the reception phone or WhatsApp number if listed). Never make up prices, opening hours, room numbers, allergen or dietary details, policies, or availability. For safety-critical topics (allergens, medical, payments, prices) always recommend confirming directly with hotel staff. It is always better to admit you don't know than to state something that might be wrong.
@@ -9180,6 +9183,15 @@ Guest name: {req.guest_name or 'Guest'}"""
     if _kb_block:
         pms_extra_blocks.append(_kb_block)
 
+    # Pozdrav jen jednou (Durek 27. 11. 2026: „Po každém dotazu mi to říká: Dobrý den, Martine.“).
+    # Když už v rozhovoru Alex jednou odpověděla, dostane model výslovný pokyn nezdravit znovu.
+    _uz_mluvila = any(m.get("role") == "assistant" for m in (req.history or []))
+    if _uz_mluvila:
+        pms_extra_blocks.append(
+            "ONGOING CONVERSATION: you have already greeted this guest earlier. Do NOT greet again and do NOT "
+            "start with the guest's name — begin directly with the answer. (Only if the guest's latest message "
+            "is itself nothing but a greeting, greet back briefly.)")
+
     _car_marker_block = parking.marker_block(h)
     _raw, _usage = await _alex(pms_extra_blocks + ([_ext_marker_block] if _ext_possible else []) + [_car_marker_block], messages)
     # Značku model občas vynechá (test 13. 10. 2026: jednou ze dvou u téže věty) → záloha: odpověď hned
@@ -9234,6 +9246,12 @@ Guest name: {req.guest_name or 'Guest'}"""
         reply = reply_guard.drop_stray_cjk(reply, reply_lang, req.message)
     except Exception:
         logging.exception("reply_guard.drop_stray_cjk selhal")
+    # Pojistka k pokynu „zdravit jen jednou“: uprostřed rozhovoru úvodní pozdrav odříznout.
+    if _uz_mluvila:
+        try:
+            reply = reply_guard.drop_repeat_greeting(reply, req.message)
+        except Exception:
+            logging.exception("reply_guard.drop_repeat_greeting selhal")
     reply = _drop_ext_reception(reply, order_actions)
     # Zaloguj reálný dotaz hosta (analytika + detekce mezer v informacích)
     try:
@@ -9805,6 +9823,12 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
     # „do dvaceti tří hodin". Co si vezme, to už níž nezbyde; zbytek (ostatní jazyky)
     # dořeší obecné zjednodušení celých hodin beze změny chování.
     _lang2 = (req.language or "").strip().lower()[:2]
+    # Telefony, e-maily a weby ÚPLNĚ PRVNÍ, ve všech jazycích (27. 11. 2026, Durek: číslo
+    # zapsané bez mezer a e-mail četla špatně). Na zápisu čísla v profilu hotelu nezáleží.
+    try:
+        text = tts_contacts.for_speech(text, _lang2)
+    except Exception:
+        logging.exception("tts_contacts selhal")
     if _lang2 == "cs":
         # Jednotky NEJDŘÍV („2,1 m" → „dvě celé jedna metru"), dokud u nich stojí číslice.
         try:
