@@ -9,7 +9,9 @@ Nález z 26.–27. 11. 2026: „Alex čte stále špatně telefonní čísla a e
     si domýšlel.
 
 Tady se obojí přepíše do podoby, jak to člověk diktuje:
-  „224811234“            → „dvě stě dvacet čtyři, osm set jedenáct, dvě stě třicet čtyři“
+  „224811234“            → „dvěstě dvacet čtyři, osmset jedenáct, dvěstě třicet čtyři“
+    (stovky schválně DOHROMADY: u „dvě stě“ dělal hlas mezi slovy slyšitelnou mezeru;
+     ověřeno poslechem 29. 11. 2026. Je to zápis jen pro hlas, ne pravopis.)
   „na recepce@hotel.cz“  → „na, recepce zavináč hotel tečka cé zet“
     (pauza je PŘED adresou, uvnitř adresy žádná — připomínka z 29. 11. 2026)
 Hotel tedy NEMUSÍ číslo zapisovat s mezerami — na zápisu nezáleží.
@@ -90,8 +92,19 @@ def _skupiny_mez(cislice_s_oddelovaci: str) -> tuple:
     return cc, _trojice(zbytek)
 
 
+_CS_STOVKY = {"dvě stě": "dvěstě", "tři sta": "třista", "čtyři sta": "čtyřista",
+              "pět set": "pětset", "šest set": "šestset", "sedm set": "sedmset",
+              "osm set": "osmset", "devět set": "devětset"}
+_CS_STOVKY_RE = re.compile("|".join(_CS_STOVKY))
+
+
+def _spoj_stovky(s: str) -> str:
+    """„dvě stě dvacet“ → „dvěstě dvacet“. Jen v telefonních číslech."""
+    return _CS_STOVKY_RE.sub(lambda m: _CS_STOVKY[m.group(0)], s)
+
+
 def _cs_skupina(sk: str) -> str:
-    """Skupina číslic česky: „224“ → „dvě stě dvacet čtyři“, „012“ → „nula dvanáct“."""
+    """Skupina číslic česky: „224“ → „dvěstě dvacet čtyři“, „012“ → „nula dvanáct“."""
     bez = sk.lstrip("0")
     nuly = ["nula"] * (len(sk) - len(bez))
     if bez:
@@ -104,7 +117,7 @@ def _rekni(cc: str, skupiny: list, lang: str) -> str:
         casti = [_cs_skupina(s) for s in skupiny]
         if cc:
             casti.insert(0, "plus " + tts_units.cislo_slovy(int(cc), "f"))
-        return ", ".join(casti)
+        return _spoj_stovky(", ".join(casti))
     # Ostatní jazyky: číslice jednotlivě (hlas je přečte ve svém jazyce), čárky dělají pauzy.
     casti = [" ".join(s) for s in skupiny]
     if cc:

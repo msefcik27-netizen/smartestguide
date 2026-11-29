@@ -4,7 +4,7 @@ import pytest
 
 import tts_contacts as tc
 
-TEL = "dvě stě dvacet čtyři, osm set jedenáct, dvě stě třicet čtyři"
+TEL = "dvěstě dvacet čtyři, osmset jedenáct, dvěstě třicet čtyři"
 
 
 @pytest.mark.parametrize("vstup", [
@@ -20,15 +20,15 @@ def test_cesky_telefon_na_zapisu_nezalezi(vstup):
     "00420224811234", "+420-224-811-234",
 ])
 def test_cesky_telefon_s_predvolbou(vstup):
-    assert tc.for_speech(f"Číslo je {vstup}.", "cs") == f"Číslo je plus čtyři sta dvacet, {TEL}."
+    assert tc.for_speech(f"Číslo je {vstup}.", "cs") == f"Číslo je plus čtyřista dvacet, {TEL}."
 
 
 @pytest.mark.parametrize("vstup, cekam", [
-    ("605 012 007", "šest set pět, nula dvanáct, nula nula sedm"),
-    ("+421 903 123 456", "plus čtyři sta dvacet jedna, devět set tři, sto dvacet tři, čtyři sta padesát šest"),
-    ("0903 123 456", "nula devět set tři, sto dvacet tři, čtyři sta padesát šest"),
+    ("605 012 007", "šestset pět, nula dvanáct, nula nula sedm"),
+    ("+421 903 123 456", "plus čtyřista dvacet jedna, devětset tři, sto dvacet tři, čtyřista padesát šest"),
+    ("0903 123 456", "nula devětset tři, sto dvacet tři, čtyřista padesát šest"),
     ("+49 30 1234567", "plus čtyřicet devět, třicet, sto dvacet tři, čtyřicet pět, šedesát sedm"),
-    ("+4930123456", "plus čtyřicet devět, tři sta jedna, dvě stě třicet čtyři, padesát šest"),
+    ("+4930123456", "plus čtyřicet devět, třista jedna, dvěstě třicet čtyři, padesát šest"),
 ])
 def test_cesky_dalsi_tvary(vstup, cekam):
     assert tc.for_speech(vstup, "cs") == cekam
@@ -95,3 +95,9 @@ def test_ladeni_hlasu_jen_na_zkusebni_verzi():
         "voice_settings": {"stability": 1.0, "speed": 0.9, "use_speaker_boost": True}}
     assert tc.test_params({"voice": "../x", "model": "cokoli", "engine": "jiny"}, True) == {}
     assert tc.test_params("text", True) == {}
+
+
+def test_stovky_dohromady_jen_v_telefonu():
+    # V telefonním čísle dohromady (hlas jinak dělal mezeru „dvě… stě“), jinde beze změny.
+    assert tc.for_speech("Volejte 324 567 908.", "cs") == "Volejte třista dvacet čtyři, pětset šedesát sedm, devětset osm."
+    assert tc.for_speech("Pokoj stojí 200 Kč.", "cs") == "Pokoj stojí 200 Kč."
