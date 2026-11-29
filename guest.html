@@ -535,6 +535,12 @@ let isTyping = false;
 let recognition = null;
 let isListening = false;
 let _lastInputVoice = false;  // host zadal poslední zprávu hlasem? → odpověď se přečte (když dává smysl)
+// Host v této návštěvě už hlas použil (mluvil, nebo si nechal odpověď přečíst)? Pak se čte nahlas
+// i odpověď na rychlé tlačítko (Parkování, Wellness…) — Durek 29. 11. 2026: „text nikdo nečte“.
+// Psané zprávy se dál nečtou a hostovi, který hlas nepoužil, telefon sám od sebe nepromluví.
+let _voiceUsed = false, _quickSpeak = false;
+try{ _voiceUsed = sessionStorage.getItem('sg_voice_used')==='1'; }catch(e){}
+function _markVoiceUsed(){ _voiceUsed=true; try{ sessionStorage.setItem('sg_voice_used','1'); }catch(e){} }
 
 // ══ JAZYKY ══════════════════════════════════
 const LANGS = [
@@ -871,6 +877,7 @@ async function speakText(text, btn, opts){
   if(!parts.length) return;
   btn.classList.add('speaking'); btn.textContent='⏹';
   _ttsBtn=btn;
+  _markVoiceUsed();
   wakeTouch();
   const seq=_ttsSeq, live=()=>seq===_ttsSeq;
   const fetchPart=i=>fetch(`${API}/api/guest/tts`,{
@@ -1788,6 +1795,7 @@ function quickSend(t){
     fetchWeather(); return;
   }
   document.getElementById('msg-input').value=t;
+  _quickSpeak=_voiceUsed;
   sendMsg();
 }
 
@@ -1922,6 +1930,7 @@ function detectLangFromText(text){
 }
 
 async function sendMsg(){
+  const viaQuick=_quickSpeak; _quickSpeak=false;          // stejně tak příznak rychlého tlačítka
   const viaVoice=_lastInputVoice; _lastInputVoice=false;  // spotřebuj VŽDY hned — jinak
   // se příznak z nedokončeného hlasového pokusu přenesl na další PSANOU zprávu
   // a Alex ji nečekaně četla nahlas (tester 7. 8.).
@@ -1984,6 +1993,7 @@ async function sendMsg(){
       // Host mluvil → Alex odpoví taky hlasem a přečte CELOU odpověď, dokud ji host
       // nepřeruší (rozhodnutí Martina 24. 11. 2026; do té doby se dlouhá četla jen jako úvod).
       if(viaVoice && botBtn) speakText(d.reply, botBtn, {barge:true});
+      else if(viaQuick && botBtn) speakText(d.reply, botBtn);   // rychlé tlačítko: číst, ale mikrofon neotvírat
       history.push({role:'assistant',content:d.reply});
       saveHistory();
     } else {

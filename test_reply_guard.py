@@ -122,3 +122,32 @@ def test_cinske_znaky_se_nechavaji(lang, zprava):
 def test_bez_azbuky_beze_zmeny():
     text = "Snídaně je od 7:00 do 10:00."
     assert rg.fix_foreign_script(text, "cs", "") is text
+
+
+# ── pozdrav jen jednou (27. 11. 2026) ───────────────────────────────────────
+
+
+@pytest.mark.parametrize("vstup, cekam", [
+    ("Dobrý den, Martine. Snídaně se podává od 7:00.", "Snídaně se podává od 7:00."),
+    ("Dobrý den, Martine! Parkování je v garáži.", "Parkování je v garáži."),
+    ("Dobrý den, Martine, parkování je v garáži.", "Parkování je v garáži."),
+    ("Dobrý den, parkování je v garáži hotelu.", "Parkování je v garáži hotelu."),
+    ("Dobrý den, Parkování je v garáži hotelu.", "Parkování je v garáži hotelu."),
+    ("Dobrý večer, pane Nováku. Wellness je otevřené do 22:00.", "Wellness je otevřené do 22:00."),
+    ("Hello, Martin! Breakfast is served from 7 to 10.", "Breakfast is served from 7 to 10."),
+    ("Guten Tag, Herr Müller. Das Frühstück gibt es ab 7 Uhr.", "Das Frühstück gibt es ab 7 Uhr."),
+    # beze změny
+    ("Snídaně se podává od 7:00.", "Snídaně se podává od 7:00."),
+    ("Dobrý den, Martine.", "Dobrý den, Martine."),
+    ("Dobrý den přeje i naše recepce, která je otevřená nonstop.",
+     "Dobrý den přeje i naše recepce, která je otevřená nonstop."),
+    ("Hilton je o kus dál, tady jste v Grandiu.", "Hilton je o kus dál, tady jste v Grandiu."),
+    ("Dobrý den, parkování, snídaně i wellness jsou v ceně.", "Parkování, snídaně i wellness jsou v ceně."),
+])
+def test_drop_repeat_greeting(vstup, cekam):
+    assert rg.drop_repeat_greeting(vstup, "Kdy je snídaně?") == cekam
+
+
+def test_drop_repeat_greeting_host_zdravi():
+    t = "Dobrý den, Martine. Jak vám mohu pomoci s vaším pobytem?"
+    assert rg.drop_repeat_greeting(t, "Dobrý den") == t

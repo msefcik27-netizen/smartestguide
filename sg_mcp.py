@@ -10,7 +10,8 @@ Nástroje:
   ask_hotel(hotel, question, lang)  odpověď concierge Alex – stejná jako v aplikaci pro hosty
 
 Odpověď Alex stojí peníze, proto jsou u ask_hotel limity (na adresu volajícího, na hotel a celkem).
-Hotel lze z napojení vyřadit polem hotelu ai_assistants_off.
+Napojení je u hotelu VYPNUTÉ, dokud ho hlavní správce nezapne (pole hotelu ai_assistants_on, tlačítko ve správě
+hotelů) — hotel o to musí sám požádat (rozhodnutí z 29. 11. 2026). Pole ai_assistants_off hotel vyřadí vždy.
 
 Registruje se z app.py voláním setup(app, ...). Jádro (handle, match_hotels) jsou čisté funkce, testy v test_sg_mcp.py.
 """
@@ -78,8 +79,10 @@ def norm(s) -> str:
 
 
 def listed(h: dict) -> bool:
-    """Smí se hotel přes napojení najít? Jen živý hotel (ne archivovaný, ne vyřazený, s předplatným nebo zdarma)."""
-    return bool(isinstance(h, dict) and h.get("name") and not h.get("archived") and not h.get("ai_assistants_off")
+    """Smí se hotel přes napojení najít? Jen hotel, kterému to hlavní správce zapnul, a jen živý
+    (ne archivovaný, ne vyřazený, s předplatným nebo zdarma)."""
+    return bool(isinstance(h, dict) and h.get("name") and h.get("ai_assistants_on") is True
+                and not h.get("archived") and not h.get("ai_assistants_off")
                 and (h.get("subscription_active") or h.get("is_free")))
 
 

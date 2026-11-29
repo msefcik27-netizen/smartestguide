@@ -361,3 +361,30 @@ def drop_stray_cjk(text: str, lang: str, user_message: str = "") -> str:
     out = _CJK_RE.sub("", text)
     out = re.sub(r"[ \t]{2,}", " ", out)
     return re.sub(r"([—–])(?=\w)", r"\1 ", out)
+
+
+# ── 4) Pozdrav opakovaný v každé odpovědi ───────────────────────────────────
+# Durek 27. 11. 2026: „Po každém dotazu mi to říká: Dobrý den, Martine.“ Model má
+# v promptu pokyn zdravit jen jednou; tohle je pojistka pro případ, že ho nedodrží.
+_POZDRAV = (r"Dobrý den|Dobrý večer|Dobré ráno|Dobré odpoledne|Krásný den|Hezký den|Zdravím vás|Zdravím|"
+            r"Dobrý deň|Dobrý večer|Dobré ráno|Good morning|Good afternoon|Good evening|Hello|Hi|"
+            r"Guten Tag|Guten Morgen|Guten Abend|Hallo|Dzień dobry|Dobry wieczór|Bonjour|Bonsoir|"
+            r"Buongiorno|Buonasera|Buenos días|Buenas tardes|Hola")
+_JMENO = r"(?:(?:pane|paní|Mr\.?|Mrs\.?|Ms\.?|Herr|Frau)\s+)?[A-ZÁ-Ž][\w'’\-]+(?:\s+[A-ZÁ-Ž][\w'’\-]+)?"
+_POZDRAV_UVOD_RE = re.compile(
+    r"^\s*(?i:" + _POZDRAV + r")(?:,?\s+" + _JMENO + r")?\s*[,.!]+\s*")   # jméno jen s velkým písmenem
+_POZDRAV_HOSTA_RE = re.compile(r"^\W*(?:" + _POZDRAV + r"|Ahoj|Čau|Nazdar|Hey)\b", re.IGNORECASE)
+
+
+def drop_repeat_greeting(text: str, user_message: str = "") -> str:
+    """Z odpovědi uprostřed rozhovoru odřízne úvodní pozdrav („Dobrý den, Martine. “).
+    Volat JEN když už Alex v rozhovoru dřív odpověděla. Když zdraví sám host, nechává být."""
+    if not text or _POZDRAV_HOSTA_RE.search(user_message or ""):
+        return text
+    m = _POZDRAV_UVOD_RE.match(text)
+    if not m:
+        return text
+    zbytek = text[m.end():]
+    if len(zbytek.strip()) < 15:        # odpověď je jen pozdrav → nesahat
+        return text
+    return zbytek[0].upper() + zbytek[1:]

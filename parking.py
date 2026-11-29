@@ -146,6 +146,50 @@ LPG / CNG, CESTA Z PARKOVIŠTĚ A PARKOVACÍ AUTOMAT
 - Cestu z parkoviště do hotelu a návod k parkovacímu automatu podej v jazyce hosta jako krátké očíslované kroky. Přelož je věrně: nic nepřidávej, nevynechávej a neměň pořadí kroků, ceny ani názvy tlačítek (název tlačítka nech i v původním znění v závorce, aby ho host na automatu poznal)."""
 
 
+def has_limits(hotel: dict) -> bool:
+    """Uvedl hotel u některého místa k parkování maximální rozměr vozu?"""
+    return any(p.get(k) for p in places(hotel) for k in ("max_height_cm", "max_width_cm", "max_length_cm"))
+
+
+# Připomínka z 29. 11. 2026: host má nejdřív ověřit, že se do garáže vejde, a teprve potom objednávat.
+ORDER_NOTE = ("PŘED OBJEDNÁNÍM PARKOVÁNÍ (POVINNÉ, kdykoli hostovi nabízíš tlačítko objednávky parkování): parkovací místa "
+              "hotelu mají omezené rozměry vozu. Dřív než zmíníš tlačítko, hosta krátce a výslovně upozorni, ať si NEJDŘÍV "
+              "zkontroluje, jestli se jeho auto vejde: uveď maximální rozměry ze seznamu míst k parkování a nabídni, že to "
+              "ověříš, když napíše značku a model auta. TEPRVE POTOM ať parkování objedná. Dodej jednou větou, že kdyby se "
+              "auto nevešlo, poradíš mu nejbližší jiné místo k zaparkování. Toto upozornění vynech jen tehdy, když už jsi "
+              "v této konverzaci hostovi potvrdila, že se jeho auto vejde. "
+              "STÁLÁ PODOBA ODPOVĚDI (ať host dostane pokaždé totéž): 1) kde se parkuje a cena, 2) maximální rozměry "
+              "vozu, 3) jestli tam smějí auta na LPG a CNG (POVINNÉ VŽDY, když to hotel u místa uvedl: řekni přesně "
+              "podle seznamu, že smějí, nebo nesmějí; když to hotel neuvedl, tento bod vynech), 4) nabídka, že ověříš, "
+              "jestli se auto vejde, 5) věta o nejbližším jiném místě k zaparkování (POVINNÁ, nevynechávej ji), "
+              "6) jak parkování objednat: řekni výslovně, KTERÉ parkování se tlačítkem objednává, názvem místa "
+              "(např. „Parkování v garáži hotelu objednáte tlačítkem pod touto zprávou“), aby si ho host nespletl "
+              "s jiným místem, o kterém mluvíš. Nic dalšího nepřidávej: o cestě z parkoviště ani o parkovacím "
+              "automatu mluv jen tehdy, když se na to host zeptá. Cenu řekni jen jako částku za vůz a noc "
+              "a s ničím ji neporovnávej.")
+
+
+# Pojistka k pokynu výše: věta o LPG a CNG má u nabídky parkování zaznít POKAŽDÉ (Durek 29. 11. 2026,
+# „vidím to jako důležité“). Model ji i s pokynem jednou z pěti vynechal → server to pozná a nechá
+# odpověď napsat znovu. Zkratky LPG a CNG se píšou stejně ve všech jazycích psaných latinkou.
+FUEL_FIX = ("OPRAVA PŘEDCHOZÍ ODPOVĚDI: v odpovědi o parkování chyběla věta, jestli do garáže nebo na parkoviště "
+            "smějí auta na LPG a CNG. Napiš odpověď znovu ve stejné stavbě a tuto větu do ní POVINNĚ zařaď, "
+            "přesně podle seznamu míst k parkování, se zkratkami LPG a CNG.")
+
+
+def fuel_missing(hotel: dict, reply) -> bool:
+    """True, když hotel u některého místa uvedl LPG/CNG a odpověď o tom mlčí."""
+    if not any(p.get("lpg") or p.get("cng") for p in places(hotel)):
+        return False
+    t = str(reply or "").upper()
+    return "LPG" not in t and "CNG" not in t
+
+
+def order_note(hotel: dict) -> str:
+    """Pokyn pro Alex ke kartě objednávky parkování; prázdný, když hotel žádné limity neuvedl."""
+    return ORDER_NOTE if has_limits(hotel) else ""
+
+
 def prompt_block(hotel: dict) -> str:
     """Blok pro systémový prompt Alex. Prázdný řetězec, když hotel žádná místa nezadal."""
     rows = places(hotel)

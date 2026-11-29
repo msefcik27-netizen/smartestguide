@@ -32,6 +32,7 @@ import helpdesk        # helpdesk hotelu: závada / úklid / přání se stavem,
 import lang_detect     # rozpoznání jazyka zprávy hosta — testy v test_lang_detect.py
 import reply_guard     # pojistky nad odpovědí Alex: ženský rod, cizí písmo — testy v test_reply_guard.py
 import tts_units       # měrné jednotky a desetinná čísla pro hlas — testy v test_tts_units.py
+import tts_contacts    # telefony, e-maily a weby pro hlas — testy v test_tts_contacts.py
 
 load_dotenv()
 
@@ -729,7 +730,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.44"
+APP_VERSION = "0.5.45"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -2424,6 +2425,16 @@ _MEAL_WORDS = ("breakfast", "snídan", "snidan", "frühstück", "fruhstuck", "co
                "dinner", "večeř", "vecer", "polopenz", "half board", "halbpension", "abendessen", "lunch", "oběd", "obed",
                "plná penze", "full board", "vollpension")
 
+# Parkování se platí za auto a noc. „Za pokoj a noc“ je jen vnitřní jednotka výpočtu — hostovi se slovo
+# „pokoj“ u ceny parkování říkat nesmí (připomínka z 29. 11. 2026: „600 Kč za noc a pokoj“).
+# Popisek slovo pokoj záměrně vůbec neobsahuje: se zákazem „NEVER say per room“ Alex občas hostovi
+# napsala „platí se za vůz, ne za pokoj“ (Durek 29. 11. 2026).
+_PARKING_UNIT_LBL = "per car per night"
+
+def _is_parking_item(name) -> bool:
+    n = str(name or "").lower()
+    return any(w in n for w in ("parking", "parkov", "parkplatz", "garage", "garáž", "garaz"))
+
 def _item_qty(it: dict) -> dict:
     """Co host na kartě nastavuje: osoby (can_count), násobitel dnů/nocí (can_nights + qty_label)
     a jestli má smysl ptát se na čas (time_hint). Jídlo se počítá na DNY, i když hotel zvolil
@@ -2500,6 +2511,7 @@ _PORTAL_PROTECTED = {
     "subscription_paid_beds", "stripe_customer_id", "stripe_subscription_id",
     "acquired_by", "referral_code", "acquired_at", "trial_used", "trial_start",
     "is_free",
+    "ai_assistants_on", "ai_assistants_off",   # napojení pro AI asistenty zapíná jen hlavní správce
     "learned_answers",   # mění se jen přes /api/hotel-portal/learn* (čištění textu, strop počtu)
 }
 
@@ -2956,6 +2968,20 @@ def set_hotel_free(hotel_id: str, data: dict = Body(default={})):
     h["updated_at"] = datetime.utcnow().isoformat()
     db_save(db)
     return {"status": "ok", "is_free": is_free}
+
+@app.post("/api/hotels/{hotel_id}/ai-assistants")
+def set_hotel_ai_assistants(hotel_id: str, data: dict = Body(default={})):
+    """Zapne/vypne hotelu napojení pro AI asistenty (/mcp). Výchozí stav je VYPNUTO — zapíná jen hlavní
+    správce, když o to hotel požádá (29. 11. 2026). Bez zapnutí se hotel přes napojení nedá najít ani se ho ptát."""
+    db = db_load()
+    h = db["hotels"].get(hotel_id)
+    if not h:
+        raise HTTPException(404, "Hotel nenalezen")
+    on = data.get("on") is True
+    h["ai_assistants_on"] = on
+    h["updated_at"] = datetime.utcnow().isoformat()
+    db_save(db)
+    return {"status": "ok", "ai_assistants_on": on}
 
 @app.delete("/api/hotels/{hotel_id}")
 def delete_hotel(hotel_id: str, request: Request, hard: bool = False):
@@ -7003,6 +7029,7 @@ def get_guest_hotel(hotel_id: str):
         "pms_write_items",
         # Obchodní a provozní údaje hotelu — průvodce hosta je nepotřebuje (25. 11. 2026).
         "subscription_price", "subscription_paid_beds", "subscription_start", "is_free",
+        "ai_assistants_on", "ai_assistants_off",
         "pms_health_checked_at", "pms_last_ok_at", "pms_unit_count", "portal_last_edit",
         "origin", "created_at", "updated_at")}
     # Jen boolean — guest app podle něj nabídne „propojit pobyt" (žádné PMS detaily ven)
@@ -7774,6 +7801,9 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
                         "flat": "once per stay", "person_once": "per person"}.get(it["unit"], "")
             if q["qty_label"] == "days":
                 unit_lbl = unit_lbl.replace("per night", "per day")
+            _is_parking = _is_parking_item(it.get("name"))
+            if _is_parking and it["unit"] == "room":
+                unit_lbl = _PARKING_UNIT_LBL
             _pr = f"{it['price']:g}" if isinstance(it["price"], float) else str(it["price"])
             price_txt = f"{_pr} {it['currency']}".strip() + (f" {unit_lbl}" if unit_lbl else "")
             act = {"kind": "item", "service_id": it["id"], "title": it["name"], "dates": [day], "count": 1,
@@ -7787,6 +7817,8 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
             lines.append(f"- {it['name']}: PLATNÁ CENA {price_txt} (tuto cenu řekni hostovi; pokud profil hotelu uvádí u této "
                          f"položky jinou částku, je zastaralá a NESMÍŠ ji použít), den {pms_layer.date_wd(day)} — potvrzením odejde požadavek recepci, "
                          f"která ho vyřídí; odpověď recepce host dostane do chatu; zrušit v chatu jde do {int(wr.get('pms_write_cancel_hour') or 20)}:00 dne před službou")
+            if _is_parking and parking.order_note(h) and parking.order_note(h) not in lines:
+                lines.append(parking.order_note(h))
         if ext:
             n = _nights_from_message(message)
             # Titulek i popis si přeloží appka hosta (title_key); počet nocí host upraví na kartě.
@@ -7905,9 +7937,14 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
             _meal = any(w in (o.get("name") or "").lower() for w in _MEAL_WORDS)
             _unit_lbl = ("per person per day" if (per_person and _meal) else "per person per night" if per_person else
                          "per room per day" if _meal else "per room per night")
+            _is_parking = _is_parking_item(o.get("name"))
+            if _is_parking and not per_person:
+                _unit_lbl = _PARKING_UNIT_LBL
             lines.append(f"- {o['name']}: {count}× {', '.join(pms_layer.date_wd(x) for x in dates)} (den v týdnu říkej přesně takto) = {total:g} {cur} (PLATNÁ CENA {float(unit):g} {cur} {_unit_lbl}; "
                          "říkej ji přesně takto, bez desetinné nuly)"
                          + (" (potvrzením se připíše na účet pokoje)" if mode == "auto" else " (potvrzením odejde požadavek recepci, která ho vyřídí)"))
+            if _is_parking and parking.order_note(h) and parking.order_note(h) not in lines:
+                lines.append(parking.order_note(h))
             if len(actions) >= 2:
                 break
     # b) prodloužení pobytu — po potvrzení hostem se zapíše rovnou do rezervace (amend), stejně jako služby
@@ -8932,6 +8969,8 @@ VOICE & GENDER (CRITICAL — applies to EVERY sentence, including casual greetin
 
 FORM OF ADDRESS (CRITICAL — rozhodnuto 25. 9. 2026): Always address the guest FORMALLY, and keep it consistent within every single reply. You are a hotel receptionist speaking to a guest, not a friend. Czech and Slovak: always "vy/vám/vás/váš" — NEVER "ty/ti/tě/tvůj" ("Ráda vám pomohu", "Máte ještě nějaké otázky?", NEVER "Ráda ti pomohu", "Máš ještě otázky?"). German: "Sie", never "du". Spanish: "usted", never "tú". French: "vous", never "tu". Russian/Ukrainian/Polish: "вы"/"Pan/Pani", never "ты"/"ty". NEVER mix the two within one reply — a sentence like "Máš nějaké další otázky nebo chcete vědět víc?" is WRONG; it must be "Máte nějaké další otázky nebo chcete vědět víc?". Keep formal address even if the guest writes informally to you. Greet formally too: Czech "Dobrý den" / "Dobrý večer", never "Ahoj" or "Čau"; German "Guten Tag", never "Hallo du"; the same level in every language.
 
+GREETING ONLY ONCE (CRITICAL — 27. 11. 2026): Greet the guest and use their name ONLY in your very first reply of a conversation, i.e. when there are no earlier messages. In every later reply go STRAIGHT to the answer — no "Dobrý den", no "Hello", no name at the start. A receptionist who says "Dobrý den, Martine" before every single answer sounds like a machine. Exception: if the guest's latest message is itself just a greeting, greet back once.
+
 CLOSING A REPLY: When you end a reply by offering more help, offer YOUR help — do not ask what the guest wants. Czech: "Mohu vám ještě s něčím pomoci?" or "Ráda vám poradím i s čímkoli dalším." NOT "Chcete ještě něco?" / "Máte ještě nějaké přání?". Same in every language: offer assistance, don't interrogate. Keep it to one short sentence, and skip it entirely when it would sound repetitive.
 
 ACCURACY RULE (CRITICAL — never break this): Answer ONLY from the hotel information provided below. If a detail is missing, empty, marked "N/A" or "neuvedeno", do NOT guess or invent it. Instead say you don't have that specific information and offer to connect the guest with reception (use the reception phone or WhatsApp number if listed). Never make up prices, opening hours, room numbers, allergen or dietary details, policies, or availability. For safety-critical topics (allergens, medical, payments, prices) always recommend confirming directly with hotel staff. It is always better to admit you don't know than to state something that might be wrong.
@@ -9180,6 +9219,15 @@ Guest name: {req.guest_name or 'Guest'}"""
     if _kb_block:
         pms_extra_blocks.append(_kb_block)
 
+    # Pozdrav jen jednou (Durek 27. 11. 2026: „Po každém dotazu mi to říká: Dobrý den, Martine.“).
+    # Když už v rozhovoru Alex jednou odpověděla, dostane model výslovný pokyn nezdravit znovu.
+    _uz_mluvila = any(m.get("role") == "assistant" for m in (req.history or []))
+    if _uz_mluvila:
+        pms_extra_blocks.append(
+            "ONGOING CONVERSATION: you have already greeted this guest earlier. Do NOT greet again and do NOT "
+            "start with the guest's name — begin directly with the answer. (Only if the guest's latest message "
+            "is itself nothing but a greeting, greet back briefly.)")
+
     _car_marker_block = parking.marker_block(h)
     _raw, _usage = await _alex(pms_extra_blocks + ([_ext_marker_block] if _ext_possible else []) + [_car_marker_block], messages)
     # Značku model občas vynechá (test 13. 10. 2026: jednou ze dvou u téže věty) → záloha: odpověď hned
@@ -9223,6 +9271,16 @@ Guest name: {req.guest_name or 'Guest'}"""
                 _usage = {k: int(_usage.get(k) or 0) + int(_usage3.get(k) or 0) for k in ("input_tokens", "output_tokens")}
         except Exception as e:
             logging.warning("Druhý průchod pro parkování selhal: %s", e)
+    # Nabídka parkování (karta objednávky) bez věty o LPG/CNG → jeden opravný průchod (parking.FUEL_FIX).
+    if (not _car and any(_is_parking_item(a.get("title")) for a in (order_actions or []))
+            and parking.fuel_missing(h, _raw)):
+        try:
+            _raw4, _usage4 = await _alex(pms_extra_blocks + [parking.FUEL_FIX], messages)
+            if parking.strip_marker(_raw4) and not parking.fuel_missing(h, _raw4):
+                _raw = _raw4
+            _usage = {k: int(_usage.get(k) or 0) + int(_usage4.get(k) or 0) for k in ("input_tokens", "output_tokens")}
+        except Exception as e:
+            logging.warning("Opravný průchod pro LPG/CNG selhal: %s", e)
     reply = _alex_feminine_fix(parking.strip_marker(re.sub(r"\s*\[\[EXT\]\]\s*", " ", _raw)))
     # Slovo azbukou v odpovědi psané latinkou (24. 11. 2026, tester: „Персонал") → přepsat.
     try:
@@ -9234,6 +9292,12 @@ Guest name: {req.guest_name or 'Guest'}"""
         reply = reply_guard.drop_stray_cjk(reply, reply_lang, req.message)
     except Exception:
         logging.exception("reply_guard.drop_stray_cjk selhal")
+    # Pojistka k pokynu „zdravit jen jednou“: uprostřed rozhovoru úvodní pozdrav odříznout.
+    if _uz_mluvila:
+        try:
+            reply = reply_guard.drop_repeat_greeting(reply, req.message)
+        except Exception:
+            logging.exception("reply_guard.drop_repeat_greeting selhal")
     reply = _drop_ext_reception(reply, order_actions)
     # Zaloguj reálný dotaz hosta (analytika + detekce mezer v informacích)
     try:
@@ -9264,7 +9328,10 @@ _TTS_VOICE = os.getenv("TTS_VOICE", "coral")
 _TTS_PROVIDER = os.getenv("TTS_PROVIDER", "elevenlabs").strip().lower()
 # Klíč se čte funkcí _eleven_key() (env → Nastavení v adminu), ne konstantou —
 # jinak by šel změnit jen restartem služby.
-_ELEVEN_MODEL = os.getenv("ELEVENLABS_MODEL", "eleven_multilingual_v2")   # 29 jazyků vč. češtiny
+# Model eleven_v3 zní u čísel líp, ale je 3–6× pomalejší (krátká věta 2–3 s místo 0,6 s, dlouhá
+# odpověď 6 s místo 1 s — měřeno 29. 11. 2026). Po zkoušce na zkušební verzi rozhodl Durek
+# 29. 11. 2026: „Odezva je důležitější. Tedy rychlost.“ → všude zůstává multilingual_v2.
+_ELEVEN_MODEL = (os.getenv("ELEVENLABS_MODEL") or "").strip() or "eleven_multilingual_v2"
 _ELEVEN_VOICE = os.getenv("ELEVENLABS_VOICE", "EXAVITQu4vr4xnSDxMaL")     # Sarah (výchozí ženský)
 _TTS_MODEL = os.getenv("TTS_MODEL", "gpt-4o-mini-tts")
 _TTS_INSTRUCTIONS = os.getenv(
@@ -9777,6 +9844,12 @@ class GuestTTSRequest(BaseModel):
     language: Optional[str] = None  # informativní; hlas je vícejazyčný
     hotel_id: Optional[str] = None  # pro měření nákladů per hotel
     device_id: Optional[str] = None # limit per zařízení (hotelová WiFi = jedna IP)
+    test: Optional[dict] = None     # ladění hlasu — JEN zkušební verze, ostrá pole ignoruje
+
+# Ladění hlasu na zkušební verzi (29. 11. 2026, „zní jako robot“): poslechové varianty se
+# generují přes stejný endpoint, jen s jiným hlasem / modelem / nastavením. Ostrá verze
+# pole `test` nečte vůbec; i na zkušební projdou jen hodnoty z povolených seznamů a mezí.
+# Očista hodnot: tts_contacts.test_params (testy v test_tts_contacts.py).
 
 @app.post("/api/guest/tts")
 async def guest_tts(req: GuestTTSRequest, request: Request):
@@ -9805,6 +9878,12 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
     # „do dvaceti tří hodin". Co si vezme, to už níž nezbyde; zbytek (ostatní jazyky)
     # dořeší obecné zjednodušení celých hodin beze změny chování.
     _lang2 = (req.language or "").strip().lower()[:2]
+    # Telefony, e-maily a weby ÚPLNĚ PRVNÍ, ve všech jazycích (27. 11. 2026, Durek: číslo
+    # zapsané bez mezer a e-mail četla špatně). Na zápisu čísla v profilu hotelu nezáleží.
+    try:
+        text = tts_contacts.for_speech(text, _lang2)
+    except Exception:
+        logging.exception("tts_contacts selhal")
     if _lang2 == "cs":
         # Jednotky NEJDŘÍV („2,1 m" → „dvě celé jedna metru"), dokud u nich stojí číslice.
         try:
@@ -9816,14 +9895,18 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
         text = _slav_numbers_for_speech(_lang2, text)
     text = _re2.sub(r"\b0?(\d{1,2}):00\b", r"\1", text)
     _ek = _eleven_key()   # Railway proměnná, jinak klíč uložený v Nastavení administrace
+    _tt = tts_contacts.test_params(req.test, _SEO_IS_STAGING)
+    _e_voice = _tt["voice"] if (_tt.get("voice") and _tt.get("engine") != "openai") else _ELEVEN_VOICE
+    _e_set = {"stability": 0.5, "similarity_boost": 0.75, **(_tt.get("voice_settings") or {})}
+    _o_voice = _tt["voice"] if (_tt.get("engine") == "openai" and _tt.get("voice") in tts_contacts.TEST_OPENAI_VOICES) else _TTS_VOICE
 
     async def _say_eleven():
         async with httpx.AsyncClient(timeout=30) as client:
             return await client.post(
-                f"https://api.elevenlabs.io/v1/text-to-speech/{_ELEVEN_VOICE}",
+                f"https://api.elevenlabs.io/v1/text-to-speech/{_e_voice}",
                 headers={"xi-api-key": _ek, "Content-Type": "application/json"},
-                json={"text": text, "model_id": _ELEVEN_MODEL,
-                      "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}},
+                json={"text": text, "model_id": _tt.get("model") or _ELEVEN_MODEL,
+                      "voice_settings": _e_set},
             )
 
     async def _say_openai():
@@ -9834,11 +9917,11 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
             return await client.post(
                 "https://api.openai.com/v1/audio/speech",
                 headers={"Authorization": f"Bearer {api_key}"},
-                json={"model": _TTS_MODEL, "voice": _TTS_VOICE, "input": text,
-                      "instructions": _TTS_INSTRUCTIONS, "response_format": "mp3"},
+                json={"model": _TTS_MODEL, "voice": _o_voice, "input": text,
+                      "instructions": _tt.get("instructions") or _TTS_INSTRUCTIONS, "response_format": "mp3"},
             )
 
-    prov = _TTS_PROVIDER
+    prov = _tt.get("engine") or _TTS_PROVIDER
     if prov == "elevenlabs" and not _ek:
         prov = "openai"   # záloha: bez ElevenLabs klíče mluví OpenAI — hosté nikdy bez hlasu
     r = None
@@ -9850,6 +9933,9 @@ async def guest_tts(req: GuestTTSRequest, request: Request):
             r = None
         # Došlé kredity, propadlý tarif nebo výpadek ElevenLabs NESMÍ znamenat němého Alexe —
         # okamžitě a tiše přepneme na OpenAI. Host si ničeho nevšimne, jen se změní barva hlasu.
+        # Při ladění hlasu se na zálohu NEPŘEPÍNÁ — chyba pokusné varianty musí být vidět.
+        if _tt and (r is None or r.status_code != 200):
+            raise HTTPException(502, "Pokusná varianta hlasu selhala: " + (r.text[:300] if r is not None else "bez odpovědi"))
         if r is None or r.status_code != 200:
             if r is not None:
                 logging.warning("ElevenLabs TTS chyba %s: %s — přepínám na OpenAI",

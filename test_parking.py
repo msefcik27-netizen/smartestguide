@@ -2,6 +2,13 @@
 import parking as pk
 
 
+def test_order_note_jen_s_limity():
+    assert pk.order_note({}) == ""
+    assert pk.order_note({"parking_places": [{"name": "Dvůr"}]}) == ""
+    note = pk.order_note({"parking_places": [{"name": "Garáž", "max_height_cm": 200}]})
+    assert "NEJDŘÍV" in note and "nejbližší" in note
+
+
 def test_to_cm_units():
     assert pk.to_cm("1,90") == 190
     assert pk.to_cm("1.9 m") == 190
@@ -171,3 +178,11 @@ if __name__ == "__main__":
                 print("FAIL", name, e)
     print("hotovo, chyb:", fails)
     sys.exit(1 if fails else 0)
+
+
+def test_fuel_missing():
+    h = {"parking_places": [{"name": "Garáž", "max_height_cm": 200, "lpg": "no", "cng": "no"}]}
+    assert pk.fuel_missing(h, "Garáž stojí 600 Kč za vůz a noc.")
+    assert not pk.fuel_missing(h, "Auta na LPG a CNG do garáže nesmějí.")
+    assert not pk.fuel_missing({"parking_places": [{"name": "Dvůr", "max_height_cm": 200}]}, "Dvůr je zdarma.")
+    assert not pk.fuel_missing({}, "cokoli")
