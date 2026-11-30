@@ -3350,12 +3350,12 @@ body{{background:#f6f8fc;font-family:'Manrope',sans-serif;color:#0c1b33;min-heig
     <!-- A5 leták ve zvoleném jazyce -->
     <div class="fmt-card">
       <div class="fmt-preview" onclick="openFormat('flyer-a5-loc')">
-        <div class="mini" style="width:132px;height:96px;flex-direction:row;gap:9px;padding:10px 12px">
-          <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left">
-            <div class="mini-h pl-h" style="font-size:7px;text-align:start;max-width:62px">{_pl_first["h"]}</div>
-            <div class="mini-s pl-l" style="font-size:6px;text-transform:uppercase">{_pl_first["langs"]}</div>
-          </div>
+        <!-- A5 je na výšku jako A4 (148 × 210 mm), jen menší – náhled musí odpovídat skutečnému letáku -->
+        <div class="mini" style="width:98px;height:139px;padding:9px 8px">
+          <div class="mini-h pl-h" style="font-size:7.5px">{_pl_first["h"]}</div>
+          <div class="mini-s pl-l" style="font-size:5.5px;text-transform:uppercase">{_pl_first["langs"]}</div>
           <div class="mini-qr"><div id="qr-a5-secondary" style="width:52px;height:52px"></div></div>
+          <div class="mini-u" style="font-size:5.5px">smartestguide.com</div>
         </div>
       </div>
       <div class="fmt-info">
