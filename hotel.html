@@ -2098,7 +2098,8 @@ function initTagInput(key) {
 }
 
 function tagKeydown(e, key) {
-  if (e.key === 'Enter' || e.key === ',') {
+  // Čárka uvnitř odkazu za svislou čárou (souřadnice v adrese mapy) štítek nedělí, jen Enter.
+  if (e.key === 'Enter' || (e.key === ',' && !e.target.value.includes('|'))) {
     e.preventDefault();
     const val = e.target.value.trim().replace(/,$/, '');
     if (!val) return;
