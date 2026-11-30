@@ -82,6 +82,7 @@ code{background:var(--soft);border-radius:6px;padding:2px 6px;font-size:12.5px;w
 .warn{background:#fff6e5;border:1px solid #f3d9a4;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 body.embed .top{display:none}body.embed{background:transparent}body.embed .wrap{padding:0;max-width:none}
 body.embed .msg{position:absolute;bottom:auto}body.embed .modal{position:absolute;inset:auto 0;align-items:flex-start;background:transparent;padding:0 8px}body.embed .modal .box{box-shadow:0 10px 50px rgba(0,0,0,.35);border:1px solid var(--border);max-height:80vh}
+body.staffview #app > .card:not(#staff-intro):not(#staff-card){display:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -115,7 +116,7 @@ body.embed .msg{position:absolute;bottom:auto}body.embed .modal{position:absolut
 
   <div class="card">
     <h2 data-t="cl_h">Cloudové disky</h2>
-    <div class="desc" data-t="cl_d">Přihlásíte se účtem, který má k dokumentům přístup, a vyberete složky. U Google Disku můžete místo přihlášení nasdílet jen vybranou složku – k ničemu jinému se pak aplikace nedostane. Změny na disku si báze sama načte každých 6 hodin.</div>
+    <div class="desc" data-t="cl_d">U Google Disku stačí nasdílet jen složku, kterou si sami vyberete. Nic jiného z vašeho Disku aplikace neuvidí a nic na něm nemění, jen čte. U ostatních disků se přihlásíte účtem, který má k dokumentům přístup, a vyberete složky. Změny na disku si báze sama načte každých 6 hodin.</div>
     <div class="row" style="margin-bottom:12px"><label for="conn-aud" data-t="cl_aud">Dokumenty z nového disku budou:</label>
       <select id="conn-aud"><option value="staff" data-t="a_staff">jen pro personál</option><option value="guest" data-t="a_guest">pro personál i hosty</option></select></div>
     <div class="prov" id="prov"></div>
@@ -160,7 +161,15 @@ body.embed .msg{position:absolute;bottom:auto}body.embed .modal{position:absolut
     <div id="hits"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="staff-intro" hidden>
+    <h2 data-t="stf_h">Asistent pro personál a zaškolení</h2>
+    <div class="desc" data-t="stf_d">Zaměstnanci se Alexe ptají na postupy hotelu stejně, jako se hosté ptají na pobyt. Pošlete jim odkaz níže, nic neinstalují a nepotřebují heslo.</div>
+    <ol style="margin:4px 0 0 20px;line-height:1.7;font-size:14px"><li data-t="stf_1">Do záložky Znalostní báze nahrajte postupy, manuály a směrnice a nechte je jen pro personál.</li>
+      <li data-t="stf_2">Odkaz pošlete zaměstnancům nebo ho dejte na počítač v zázemí.</li>
+      <li data-t="stf_3">Nováčkům poslouží k zaškolení: ptají se a Alex odpovídá z vašich dokumentů a uvede zdroj.</li></ol>
+  </div>
+
+  <div class="card" id="staff-card">
     <h2 data-t="st_h">Asistent pro personál</h2>
     <div class="desc" data-t="st_d">Odkaz pro zaměstnance. Otevřou ho v telefonu nebo na počítači a ptají se na postupy a pravidla hotelu. Asistent odpovídá jen z dokumentů v bázi a uvádí, odkud čerpal. Kdo má odkaz, má přístup – při odchodu zaměstnance vytvořte nový.</div>
     <div class="row"><code id="staff-url" style="flex:1;min-width:220px"></code>
@@ -206,7 +215,7 @@ body.embed .msg{position:absolute;bottom:auto}body.embed .modal{position:absolut
   <div class="hd"><h2 style="font-family:var(--head);font-size:16px" data-t="g_t">Co má aplikace na vašem Google Disku vidět?</h2><div class="crumb" data-t="g_d">Obojí je jen pro čtení – na Disku nic neměníme.</div></div>
   <div class="bd" style="min-height:0;padding:14px 18px;display:grid;gap:10px">
     <button class="btn gopt" id="g-all"><span><b data-t="g_all">Celý Disk</b><small data-t="g_all_d">Přihlásíte se účtem Google a složky si vyberete z přehledu. Nejrychlejší cesta.</small></span></button>
-    <button class="btn gopt" id="g-sel"><span><b data-t="g_sel">Jen vybrané složky</b><small data-t="g_sel_d">Bez přihlášení. Nasdílíte jen složky, které chcete – k ničemu jinému se aplikace nedostane.</small></span></button>
+    <button class="btn gopt" id="g-sel"><span><b data-t="g_sel">Nasdílet jen vybrané složky</b><small data-t="g_sel_d">Bez přihlášení. Nasdílíte jen složky, které chcete. Zbytek vašeho Disku aplikace vůbec neuvidí.</small></span></button>
   </div>
   <div class="ft"><button class="btn" id="g-cancel" data-t="cancel">Zrušit</button></div>
 </div></div>
@@ -223,14 +232,16 @@ const AUTH = P.get('token') ? 'token=' + encodeURIComponent(P.get('token')) : 'h
 const CS = (P.get('lang') || localStorage.getItem('sg_portal_lang') || navigator.language || 'cs').toLowerCase().startsWith('cs')
         || (P.get('lang') || localStorage.getItem('sg_portal_lang') || navigator.language || '').toLowerCase().startsWith('sk');
 const EN = {
- g_t:'What should the app see on your Google Drive?', g_d:'Both ways are read-only – we never change anything on your Drive.', g_all:'The whole Drive', g_all_d:'Sign in with your Google account and pick folders from a list. The quickest way.', g_sel:'Only chosen folders', g_sel_d:'No sign-in. You share just the folders you want – the app cannot reach anything else.',
+ g_t:'What should the app see on your Google Drive?', g_d:'Both ways are read-only – we never change anything on your Drive.', g_all:'The whole Drive', g_all_d:'Sign in with your Google account and pick folders from a list. The quickest way.', g_sel:'Share only chosen folders', g_sel_d:'No sign-in. You share just the folders you want. The app does not see the rest of your Drive at all.',
+ stf_h:'Staff assistant and training', stf_d:'Your employees can ask Alex about hotel procedures the same way guests ask about their stay. Send them the link below; no installation or password is needed.',
+ stf_1:'Upload procedures, manuals and house rules to the Knowledge base tab and leave them as staff-only.', stf_2:'Send the link to your employees or put it on the back-office computer.', stf_3:'New colleagues can use it for onboarding: they ask and Alex answers from your documents and shows the source.',
  title:'Knowledge base', back:'← Back to portal', h1:'Hotel knowledge base',
  lead:'Connect your hotel documents – house rules, price lists, manuals, procedures. Alex will answer guests and your staff from them. For each question it looks up only a few exact passages, so answers are accurate and cheap.',
  k_docs:'documents', k_chunks:'searchable passages', k_guest:'documents also for guests', k_mode:'search method',
  how:'How it works', s1:'Connect a source', s1d:'A cloud drive, an uploaded file or a short note. We only read from the drive, we never change anything on it.',
  s2:'Decide who sees it', s2d:'Each document is either staff-only or for staff and guests. New documents are staff-only until you change it.',
  s3:'Alex answers from documents', s3d:'Each document is split into passages and indexed. Only the passages that match the question are used.',
- cl_h:'Cloud drives', cl_d:'Sign in with an account that can access the documents and pick folders. With Google Drive you can instead share just one chosen folder – the app then cannot reach anything else. Changes on the drive are picked up automatically every 6 hours.',
+ cl_h:'Cloud drives', cl_d:'With Google Drive you only share the folder you choose. The app sees nothing else on your Drive and never changes anything there, it only reads. With other drives you sign in with an account that can access the documents and pick folders. Changes on the drive are picked up automatically every 6 hours.',
  cl_aud:'Documents from a new drive will be:', a_staff:'staff only', a_guest:'staff and guests',
  up_h:'Upload a file or write a note', up_file:'File', up_note:'Note', up_aud:'Visibility:', drop1:'Drop files here', drop2:'or click to choose them',
  note_t:'Title, e.g. Late check-out', note_x:'Text – what staff or guests should know', note_save:'Save note',
@@ -264,7 +275,7 @@ const S = CS ? {
  match:'shoda', words:'slov', root:'Disk', choose:'Vyberte složky nebo soubory', selected:n=>`Vybráno: ${n}`, loading:'Načítám…', emptyf:'Složka je prázdná.',
  unsupported:'tento typ neumíme číst', types:(t,m)=>`Podporované typy: ${t}. Nejvýše ${m} MB na soubor. Naskenované PDF bez textu přečíst neumíme.`,
  e_denied:'Přihlášení jste nedokončili, disk se nepřipojil.', e_login:'Přihlášení ke službě se nepodařilo. Zkuste to znovu.', connected:'Disk je připojený. Teď vyberte složky.',
- key_once:'Klíč si teď uložte, znovu ho neukážeme:', key_warn:'Klíč je heslo k datům vašeho hotelu. Neposílejte ho běžným e-mailem ani do skupinového chatu a nevkládejte ho do stránek, které vidí hosté.', key_how:'Co poslat dodavateli', key_how1:'Klíč – bezpečnou cestou: správcem hesel, odkazem na jedno zobrazení, nebo ho nadiktujte po telefonu.', key_how2:'Odkaz na dokumentaci:', key_how3:'Pro každého dodavatele vytvořte vlastní klíč. Až spolupráce skončí, zrušte jen ten jeho.', key_mail:'Zkopírovat text pro dodavatele', key_mail_t:u=>`Dobrý den,\nposíláme přístup k API našeho hotelu v SmartestGuide.\nDokumentace: ${u}\nKlíč vám předáme zvlášť bezpečnou cestou – do e-mailu ho nepíšeme. Uložte ho prosím jen na serveru, ne do kódu stránky.\nDěkujeme`, us_t:(u,l)=>`Chat přes API tento měsíc: ${u} z ${l} volání`, us_reset:d=>`Počítadlo se vynuluje ${d}. Hledání v bázi se nepočítá.`, us_warn:'Blíží se měsíční limit. Po jeho vyčerpání přestane chat u napojených systémů odpovídat; Alex v aplikaci pro hosty poběží dál. Potřebujete víc? Napište nám.', us_out:'Měsíční limit je vyčerpaný. Chat u napojených systémů teď neodpovídá; Alex v aplikaci pro hosty běží dál. Potřebujete víc? Napište nám.', doc_text:'Zobrazit text', doc_text_h:'Text, ze kterého Alex odpovídá', doc_text_d:'Takhle má dokument uložený znalostní báze. Místa označená [nečitelné] se nepodařilo spolehlivě přečíst – Alex je hostům neřekne.', close:'Zavřít', scan_wait:'u skenů čteme text ze stránek, může to trvat i pár minut', nokeys:'Zatím žádný klíč.', revoke:'Zrušit', revoked:'zrušen', last:'naposledy použit', neverused:'zatím nepoužit', perday:'dotazů denně', fill:'Vyplňte název a text.', keyname:'Napište, k čemu klíč slouží.'
+ key_once:'Klíč si teď uložte, znovu ho neukážeme:', key_warn:'Klíč je heslo k datům vašeho hotelu. Neposílejte ho běžným e-mailem ani do skupinového chatu a nevkládejte ho do stránek, které vidí hosté.', key_how:'Co poslat dodavateli', key_how1:'Klíč – bezpečnou cestou: správcem hesel, odkazem na jedno zobrazení, nebo ho nadiktujte po telefonu.', key_how2:'Odkaz na dokumentaci:', key_how3:'Pro každého dodavatele vytvořte vlastní klíč. Až spolupráce skončí, zrušte jen ten jeho.', key_mail:'Zkopírovat text pro dodavatele', key_mail_t:u=>`Dobrý den,\nposíláme přístup k API našeho hotelu v SmartestGuide.\nDokumentace: ${u}\nKlíč vám předáme zvlášť bezpečnou cestou – do e-mailu ho nepíšeme. Uložte ho prosím jen na serveru, ne do kódu stránky.\nPodmínkou použití je viditelné uvedení „Powered by SmartestGuide.com“ u odpovědí (podrobnosti v dokumentaci, část Podmínky použití).\nDěkujeme`, us_t:(u,l)=>`Chat přes API tento měsíc: ${u} z ${l} volání`, us_reset:d=>`Počítadlo se vynuluje ${d}. Hledání v bázi se nepočítá.`, us_est_ok:n=>`Odhad: při současném tempu to do konce měsíce bude asi ${n} volání, limit vystačí.`, us_est_out:d=>`Odhad: při současném tempu limit dojde kolem ${d}.`, us_rule:l=>`Pro představu: ${l} volání měsíčně je zhruba ${Math.round(l / 30)} dotazů hostů denně.`, us_warn:'Blíží se měsíční limit. Po jeho vyčerpání přestane chat u napojených systémů odpovídat; Alex v aplikaci pro hosty poběží dál. Potřebujete víc? Napište nám.', us_out:'Měsíční limit je vyčerpaný. Chat u napojených systémů teď neodpovídá; Alex v aplikaci pro hosty běží dál. Potřebujete víc? Napište nám.', doc_text:'Zobrazit text', doc_text_h:'Text, ze kterého Alex odpovídá', doc_text_d:'Takhle má dokument uložený znalostní báze. Místa označená [nečitelné] se nepodařilo spolehlivě přečíst – Alex je hostům neřekne.', close:'Zavřít', scan_wait:'u skenů čteme text ze stránek, může to trvat i pár minut', nokeys:'Zatím žádný klíč.', revoke:'Zrušit', revoked:'zrušen', last:'naposledy použit', neverused:'zatím nepoužit', perday:'dotazů denně', fill:'Vyplňte název a text.', keyname:'Napište, k čemu klíč slouží.'
 } : {
  soon:'coming soon', connect:'Connect', share_btn:'share just a chosen folder', gs_name:'Google Drive – shared folder', copy_b:'Copy', gs_ph:'Link to a Google Drive folder',
  gs_lead:'The app sees only the folders you share with it. It cannot reach any other files on your Drive.',
@@ -280,7 +291,7 @@ const S = CS ? {
  match:'match', words:'words', root:'Drive', choose:'Choose folders or files', selected:n=>`Selected: ${n}`, loading:'Loading…', emptyf:'This folder is empty.',
  unsupported:'we cannot read this type', types:(t,m)=>`Supported types: ${t}. Up to ${m} MB per file. Scanned PDFs without text cannot be read.`,
  e_denied:'You did not finish signing in, the drive was not connected.', e_login:'Signing in to the service failed. Please try again.', connected:'The drive is connected. Now pick folders.',
- key_once:'Save the key now, we will not show it again:', key_warn:'The key is a password to your hotel data. Do not send it by ordinary e-mail or group chat, and do not put it into pages that guests can see.', key_how:'What to send to your supplier', key_how1:'The key – by a safe route: a password manager, a one-time link, or read it out over the phone.', key_how2:'The documentation link:', key_how3:'Create a separate key for each supplier. When the work ends, revoke just that one.', key_mail:'Copy a message for the supplier', key_mail_t:u=>`Hello,\nwe are sending you access to our hotel API in SmartestGuide.\nDocumentation: ${u}\nWe will hand over the key separately by a safe route – we do not write it in e-mail. Please keep it on the server only, not in page code.\nThank you`, us_t:(u,l)=>`Chat via API this month: ${u} of ${l} calls`, us_reset:d=>`The counter resets on ${d}. Knowledge search is not counted.`, us_warn:'The monthly limit is close. Once it is used up, chat in connected systems stops answering; Alex in the guest app keeps running. Need more? Write to us.', us_out:'The monthly limit is used up. Chat in connected systems is not answering now; Alex in the guest app keeps running. Need more? Write to us.', doc_text:'Show text', doc_text_h:'The text Alex answers from', doc_text_d:'This is how the knowledge base stores the document. Places marked [nečitelné] could not be read reliably – Alex will not tell them to guests.', close:'Close', scan_wait:'for scans we read the text from the pages, it can take a few minutes', nokeys:'No keys yet.', revoke:'Revoke', revoked:'revoked', last:'last used', neverused:'not used yet', perday:'requests per day', fill:'Fill in the title and the text.', keyname:'Say what the key is for.'
+ key_once:'Save the key now, we will not show it again:', key_warn:'The key is a password to your hotel data. Do not send it by ordinary e-mail or group chat, and do not put it into pages that guests can see.', key_how:'What to send to your supplier', key_how1:'The key – by a safe route: a password manager, a one-time link, or read it out over the phone.', key_how2:'The documentation link:', key_how3:'Create a separate key for each supplier. When the work ends, revoke just that one.', key_mail:'Copy a message for the supplier', key_mail_t:u=>`Hello,\nwe are sending you access to our hotel API in SmartestGuide.\nDocumentation: ${u}\nWe will hand over the key separately by a safe route – we do not write it in e-mail. Please keep it on the server only, not in page code.\nA condition of use is a visible “Powered by SmartestGuide.com” next to the answers (details in the documentation, Terms of use).\nThank you`, us_t:(u,l)=>`Chat via API this month: ${u} of ${l} calls`, us_reset:d=>`The counter resets on ${d}. Knowledge search is not counted.`, us_est_ok:n=>`Estimate: at the current pace about ${n} calls by the end of the month, the limit will last.`, us_est_out:d=>`Estimate: at the current pace the limit runs out around ${d}.`, us_rule:l=>`For scale: ${l} calls a month is roughly ${Math.round(l / 30)} guest questions a day.`, us_warn:'The monthly limit is close. Once it is used up, chat in connected systems stops answering; Alex in the guest app keeps running. Need more? Write to us.', us_out:'The monthly limit is used up. Chat in connected systems is not answering now; Alex in the guest app keeps running. Need more? Write to us.', doc_text:'Show text', doc_text_h:'The text Alex answers from', doc_text_d:'This is how the knowledge base stores the document. Places marked [nečitelné] could not be read reliably – Alex will not tell them to guests.', close:'Close', scan_wait:'for scans we read the text from the pages, it can take a few minutes', nokeys:'No keys yet.', revoke:'Revoke', revoked:'revoked', last:'last used', neverused:'not used yet', perday:'requests per day', fill:'Fill in the title and the text.', keyname:'Say what the key is for.'
 };
 if (!CS) {
   document.documentElement.lang = 'en'; document.title = 'SMARTEST GUIDE – Knowledge base';
@@ -290,6 +301,10 @@ document.querySelectorAll('[data-ph]').forEach(e => { e.placeholder = CS ? ({not
 
 const EMBED = P.get('embed') === '1' && window.parent !== window;
 if (EMBED) document.body.classList.add('embed');
+// Portál má pro personál vlastní záložku: tam ukážeme jen kartu s odkazem, ve Znalostní bázi ji naopak schováme.
+const STAFF_VIEW = EMBED && P.get('view') === 'staff';
+if (STAFF_VIEW) { document.body.classList.add('staffview'); document.getElementById('staff-intro').hidden = false; }
+else if (EMBED) document.getElementById('staff-card').hidden = true;
 // Ve vloženém rámci je stránka vysoká jako celý obsah → „fixed" prvky by skončily mimo obrazovku.
 function viewport(){ try { const fr = window.frameElement.getBoundingClientRect(), ph = window.parent.innerHeight;
     return {top: Math.max(0, -fr.top), bottom: Math.min(document.documentElement.scrollHeight, ph - fr.top)}; } catch(e){ return {top: 0, bottom: window.innerHeight}; } }
@@ -462,12 +477,23 @@ $('m-url-add').onclick = async () => { const u = $('m-url').value.trim(); if (!u
   catch(e){ msg(e.message, true); } };
 
 // API klíče
+// Odhad, na jak dlouho měsíční počet volání vystačí: průměr za uplynulé dny měsíce (UTC) protažený do konce měsíce.
+// První dva dny a bez jediného volání by byl odhad k ničemu, tam ukážeme jen přepočet na den.
+function usageEstimate(u, now){
+  const t = now || new Date(), day = t.getUTCDate(), y = t.getUTCFullYear(), m = t.getUTCMonth();
+  const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  if (u.exhausted || !u.chat_used || day < 3) return S.us_rule(u.chat_limit);
+  const pace = u.chat_used / day, total = Math.round(pace * days);
+  if (total <= u.chat_limit) return S.us_est_ok(total.toLocaleString());
+  const outDay = Math.min(days, Math.max(day, Math.ceil(u.chat_limit / pace)));
+  return S.us_est_out(new Date(Date.UTC(y, m, outDay)).toLocaleDateString(CS ? 'cs-CZ' : 'en-GB', {timeZone: 'UTC'}));
+}
 function renderUsage(u){ const el = $('key-usage'); if (!u || !u.chat_limit) { el.hidden = true; return; }
   const pct = Math.min(100, Math.round(u.chat_used * 100 / u.chat_limit)), col = u.exhausted ? 'var(--bad)' : u.warn ? '#c35200' : 'var(--accent2, #0aa88a)';
   const d = new Date(u.resets + 'T00:00:00Z').toLocaleDateString(CS ? 'cs-CZ' : 'en-GB', {timeZone: 'UTC'});
   el.hidden = false; el.innerHTML = `<div style="font-size:13px;font-weight:600">${esc(S.us_t(u.chat_used.toLocaleString(), u.chat_limit.toLocaleString()))} <span style="font-weight:400;color:var(--muted)">(${pct} %)</span></div>
     <div style="height:8px;border-radius:6px;background:#ece9e1;overflow:hidden;margin:6px 0" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="height:100%;width:${pct}%;background:${col}"></div></div>
-    <div class="p">${esc(S.us_reset(d))}</div>${u.exhausted ? `<div class="p warn" style="color:var(--bad)">${esc(S.us_out)}</div>` : u.warn ? `<div class="p warn">${esc(S.us_warn)}</div>` : ''}`; }
+    <div class="p">${esc(S.us_reset(d))}</div><div class="p">${esc(usageEstimate(u))}</div>${u.exhausted ? `<div class="p warn" style="color:var(--bad)">${esc(S.us_out)}</div>` : u.warn ? `<div class="p warn">${esc(S.us_warn)}</div>` : ''}`; }
 const DEV_URL = location.origin + '/developers';
 $('dev-url').textContent = DEV_URL;
 $('key-mail').onclick = () => navigator.clipboard.writeText(S.key_mail_t(DEV_URL)).then(() => msg(S.copied), () => msg(DEV_URL));

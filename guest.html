@@ -295,10 +295,12 @@
     .x-opt span.i{font-size:20px;width:26px;text-align:center}
     .x-map{width:100%;height:300px;border:0;border-radius:12px;margin-top:4px;background:var(--surface)}
     .x-sub{font-size:13px;color:var(--muted);margin:-8px 0 14px}
-    .rate-btn{background:none;border:none;font-size:14px;cursor:pointer;opacity:.45;padding:2px 4px;border-radius:6px;transition:all .15s;filter:grayscale(1)}
-    .rate-btn:hover{opacity:.8}
-    .rate-btn.on{opacity:1;filter:none;background:rgba(0,212,170,.14)}
-    .rate-btn.on.down{background:rgba(255,79,106,.16)}
+    .rate-btn{border:1px solid transparent;font-size:14px;cursor:pointer;opacity:.8;padding:2px 6px;border-radius:6px;transition:all .15s}
+    .rate-btn.up{background:rgba(0,212,170,.12)}
+    .rate-btn.down{background:rgba(255,79,106,.12)}
+    .rate-btn:hover{opacity:1}
+    .rate-btn.on{opacity:1;background:rgba(0,212,170,.3);border-color:rgba(0,212,170,.75)}
+    .rate-btn.on.down{background:rgba(255,79,106,.3);border-color:rgba(255,79,106,.75)}
     .hd-kinds{display:flex;gap:8px;margin-bottom:10px}
     .hd-kind{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 4px;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:center}
     .hd-kind.on{border-color:var(--accent);background:rgba(255,107,0,.14);color:var(--accent)}
@@ -1799,6 +1801,43 @@ function quickSend(t){
   sendMsg();
 }
 
+// Vlastní odkaz hotelu na přesný bod v mapě (jen https), jinak prázdný řetězec.
+function placeLink(place){
+  const u = hotelData && hotelData.place_links && hotelData.place_links[place];
+  return (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u)) ? u : '';
+}
+
+// Z telefonů a e-mailů v odpovědi udělá odkazy tel: a mailto:.
+// Mezinárodní číslo (+420 …) vždy; číslo bez předvolby jen když patří hotelu,
+// aby se odkazem nestala cena nebo jiné číslo.
+function linkContacts(txt){
+  const style = 'color:var(--accent2);text-decoration:underline;white-space:nowrap';
+  let out = txt.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
+    m => `<a href="mailto:${m}" style="${style}">${m}</a>`);
+  const own = [];
+  if(hotelData){
+    Object.keys(hotelData).forEach(k => {
+      const v = hotelData[k];
+      if(typeof v === 'string' && /phone|whatsapp|tel/i.test(k)){ const d = v.replace(/\D/g,''); if(d.length >= 9) own.push(d); }
+    });
+  }
+  out = out.split(/(<a\b[^>]*>[\s\S]*?<\/a>)/).map((part, i) => {
+    if(i % 2) return part;
+    part = part.replace(/(^|[^\w+])(\+\d[\d  ().-]{6,18}\d)(?!\d)/g, (m, pre, num) => {
+      const d = num.replace(/\D/g,'');
+      if(d.length < 9 || d.length > 15) return m;
+      return `${pre}<a href="tel:+${d}" style="${style}">${num}</a>`;
+    });
+    return part.split(/(<a\b[^>]*>[\s\S]*?<\/a>)/).map((p2, j) => (j % 2) ? p2 :
+      p2.replace(/(^|[^\w+])(\d{3}[  ]?\d{3}[  ]?\d{3})(?![\d  ]*\d)/g, (m, pre, num) => {
+        const d = num.replace(/\D/g,'');
+        const hit = own.find(o => o.endsWith(d));
+        return hit ? `${pre}<a href="tel:${hit.length > 9 ? '+' + hit : d}" style="${style}">${num}</a>` : m;
+      })).join('');
+  }).join('');
+  return out;
+}
+
 // ══ ZPRÁVY ═══════════════════════════════════
 function formatBotText(text){
   // 1. Bold **text**
@@ -1812,13 +1851,21 @@ function formatBotText(text){
     return `<a href="${url}" target="_blank" rel="noopener" style="color:var(--accent2);text-decoration:underline;word-break:break-all">${label}</a>${trail}`;
   });
   // 3. Mapové odkazy pro nearby_places zmíněná v textu
-  if(hotelData && hotelData.nearby_places && hotelData.nearby_places.length){
-    hotelData.nearby_places.forEach(place => {
+  //    Skryté tipy dostanou tlačítko jen tehdy, když k nim hotel zadal vlastní odkaz na mapu.
+  if(hotelData){
+    const places = (hotelData.nearby_places||[]).concat((hotelData.hidden_gems||[]).filter(p => placeLink(p)));
+    places.forEach(place => {
       const name = place.replace(/\(.*?\)/g,'').trim();
       if(name.length < 3) return;
       // Hledej zmínku místa v textu (case-insensitive)
       const regex = new RegExp('(' + name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
       if(regex.test(h)){
+        const own = placeLink(place);
+        if(own){
+          // Hotel zadal přesný bod v mapě → otevře se rovnou jeho odkaz.
+          h = h.replace(regex, `$1 <a class="nav-chip" href="${esc(own)}" target="_blank" rel="noopener">🧭 ${navLabel()} ›</a>`);
+          return;
+        }
         const city = hotelData.address ? hotelData.address.split(',').slice(-1)[0].trim() : '';
         const q = encodeURIComponent(name + (city ? ', ' + city : ''));
         const navUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + q;
@@ -1826,7 +1873,9 @@ function formatBotText(text){
       }
     });
   }
-  // 4. Newlines
+  // 4. Telefon a e-mail na jedno klepnutí (jen v textu, ne uvnitř už hotových odkazů)
+  h = h.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/).map((part, i) => (i % 2) ? part : linkContacts(part)).join('');
+  // 5. Newlines
   h = h.replace(/\n/g,'<br>');
   return h;
 }
@@ -2359,6 +2408,14 @@ function showInfo(){
         const q = encodeURIComponent(name + (h.address ? ', ' + h.address.split(',').slice(-1)[0].trim() : ''));
         const searchUrl = 'https://www.google.com/maps/search/?api=1&query='+q;
         const navUrl = 'https://www.google.com/maps/dir/?api=1&destination='+q;
+        const own = placeLink(p);
+        if(own){
+          return '<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;gap:8px">'
+            +'<span style="font-size:13px;color:var(--text)">📍 '+esc(p)+'</span>'
+            +'<div style="display:flex;gap:6px;flex-shrink:0">'
+            +'<a href="'+esc(own)+'" target="_blank" rel="noopener" style="background:rgba(0,212,170,.15);color:var(--teal);border:1px solid rgba(0,212,170,.3);border-radius:8px;padding:4px 10px;font-size:11px;text-decoration:none;font-weight:600">🧭 '+navLabel()+'</a>'
+            +'</div></div>';
+        }
         return '<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;gap:8px">'
           +'<span style="font-size:13px;color:var(--text)">📍 '+esc(p)+'</span>'
           +'<div style="display:flex;gap:6px;flex-shrink:0">'
