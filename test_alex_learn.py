@@ -93,6 +93,29 @@ def test_looks_unanswered():
     assert al.looks_unanswered("Tuhle informaci bohužel nemám.")
 
 
+def test_digest_new_only_fresh_and_once_a_day():
+    a = {"unanswered": [_un("Půjčujete kola?", 0.1), _un("Máte postýlku?", 3)]}
+    assert [x["q"] for x in al.digest_new({}, a, NOW)] == ["Půjčujete kola?", "Máte postýlku?"]      # první e-mail: vše, co čeká
+    assert al.digest_new({"unanswered_notify": False}, a, NOW) == []                                # hotel si e-mail vypnul
+    sent2h = {"unanswered_notified_at": (NOW - timedelta(hours=2)).isoformat()}
+    assert al.digest_new(sent2h, a, NOW) == []                                                      # dnes už jeden šel
+    sent2d = {"unanswered_notified_at": (NOW - timedelta(days=2)).isoformat()}
+    assert [x["q"] for x in al.digest_new(sent2d, a, NOW)] == ["Půjčujete kola?"]                    # jen nové od posledního
+    sent1d = {"unanswered_notified_at": (NOW - timedelta(days=1)).isoformat()}
+    assert al.digest_new(sent1d, {"unanswered": [_un("Máte postýlku?", 3)]}, NOW) == []             # nic nepřibylo
+
+
+def test_digest_email_escapes_and_counts():
+    rows = [{"q": "<script>x</script> kola?", "count": 3}] + [{"q": f"dotaz {i}", "count": 1} for i in range(12)]
+    m = al.digest_email("Hotel <U> Lípy", rows, "https://x.test/portal?token=T&blok=learn#alex", "cs")
+    assert m["subject"] == "Hotel <U> Lípy: 13 dotazů hostů bez odpovědi"
+    assert "<script>" not in m["html"] and "&lt;script&gt;" in m["html"] and "Hotel &lt;U&gt;" in m["html"]
+    assert "token=T&amp;blok=learn" in m["html"] and "(3×)" in m["html"]
+    assert m["html"].count("<li") == al.NOTIFY_SHOW and "a další (3)" in m["html"] and "a další (3)" in m["text"]
+    assert al.digest_email("H", rows[:1], "u", "cs")["subject"] == "H: 1 dotaz hostů bez odpovědi"
+    assert al.digest_email("H", rows[:2], "u", "de")["subject"] == "H: 2 guest questions without an answer"   # neznámý jazyk = anglicky
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0

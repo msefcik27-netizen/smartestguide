@@ -25,6 +25,7 @@ import kb_routes       # znalostní báze hotelu (dokumenty, cloudové disky, as
 import sg_api          # veřejné API /api/v1 a onboarding vývojářů — testy v test_sg_api.py
 import sg_mcp          # napojení pro AI asistenty (MCP, adresa /mcp) — testy v test_sg_mcp.py
 import contacts        # další kontakty hotelu (telefon / e-mail / WhatsApp s názvem a poznámkou) — testy v test_contacts.py
+import places          # místa v okolí s volitelným odkazem na mapu („Název | https://…") — testy v test_places.py
 import parking         # místa k parkování a max. rozměry vozu („vejde se moje auto?") — testy v test_parking.py
 import partners        # doporučené (spřátelené) firmy: ručně, z webu nebo z vyfoceného letáku — testy v test_partners.py
 import ratings         # hodnocení odpovědí palcem (host v chatu, hotel v portálu) — testy v test_ratings.py
@@ -106,6 +107,7 @@ async def _reminder_background_loop():
             await _deactivate_expired_subscriptions()
             await _backup_data()
             await _send_monthly_reports_if_due()
+            await _send_unanswered_digests()
             await _apaleo_daily_health_check()
             _cleanup_pending_apaleo_regs()
             _cleanup_abandoned_landing_regs()
@@ -2734,7 +2736,51 @@ def _learn_ctx(token: str):
 
 def _learn_state(hotel: dict, a: dict) -> dict:
     return {"status": "ok", "pending": alex_learn.pending(a, datetime.utcnow()),
-            "learned": alex_learn.learned(hotel), "max": alex_learn.MAX_ANSWERS}
+            "learned": alex_learn.learned(hotel), "max": alex_learn.MAX_ANSWERS,
+            "notify": hotel.get("unanswered_notify") is not False}
+
+@app.post("/api/hotel-portal/learn-notify")
+def hotel_portal_learn_notify(token: str, data: dict = Body(default={})):
+    """Zapne / vypne e-mail o nových dotazech bez odpovědi ({on: bool})."""
+    db, hotel, a = _learn_ctx(token)
+    hotel["unanswered_notify"] = bool((data or {}).get("on"))
+    db_save(db)
+    return _learn_state(hotel, a)
+
+async def _send_unanswered_digests():
+    """Nejvýš jednou denně pošle hotelu nové dotazy, na které Alex neznal odpověď.
+    POJISTKA: běží jen s proměnnou UNANSWERED_DIGEST=1 (staging a testy tak hotelům nic neposílají).
+    Jen aktivní hotely, ne testovací (E2E); hotel si e-mail vypne v portálu."""
+    if os.getenv("UNANSWERED_DIGEST", "") != "1":
+        return
+    base_url = os.getenv("BASE_URL", "https://smartestguide-production.up.railway.app").rstrip("/")
+    now = datetime.utcnow()
+    for hotel_id, h in list(db_load()["hotels"].items()):
+        try:
+            if not h.get("subscription_active") or (h.get("name") or "").strip().upper().startswith("E2E"):
+                continue
+            to = (h.get("registration_email") or h.get("email") or "").strip()
+            tok = h.get("hotel_token", "")
+            if not to or not tok:
+                continue
+            a = (db_load().get("analytics") or {}).get(hotel_id) or {}
+            rows = alex_learn.digest_new(h, a, now)
+            if not rows:
+                continue
+            lang = COUNTRY_LANG_MAP.get((h.get("country") or "").upper(), "en")
+            m = alex_learn.digest_email(h.get("name") or "Hotel", rows, f"{base_url}/portal?token={tok}&blok=learn#alex", lang)
+            ok = await _brevo_send({
+                "sender": {"name": "SMARTEST GUIDE", "email": "admin@smartestguide.com"},
+                "to": [{"email": to, "name": h.get("name") or "Hotel"}],
+                "subject": m["subject"], "htmlContent": m["html"], "textContent": m["text"],
+            }, f"Souhrn dotazu bez odpovedi hotel {hotel_id}")
+            if ok:
+                db = db_load()
+                if hotel_id in db["hotels"]:
+                    db["hotels"][hotel_id]["unanswered_notified_at"] = now.isoformat()
+                    db_save(db)
+        except Exception as e:
+            logging.error("Souhrn dotazu bez odpovedi, hotel %s: %s", hotel_id, e)
 
 @app.get("/api/hotel-portal/learn")
 def hotel_portal_learn(token: str):
@@ -7011,6 +7057,11 @@ def hotel_manifest(hotel_id: str, request: Request):
 # ─────────────────────────────────────────────
 # Guest API
 # ─────────────────────────────────────────────
+# Místo v okolí může nést vlastní odkaz na přesný bod v mapě („Název | https://…") — viz places.py.
+_place_names = places.names
+_place_links = places.links
+
+
 @app.get("/api/guest/{hotel_id}")
 def get_guest_hotel(hotel_id: str):
     """Vrátí veřejná data hotelu pro guest app. `hotel_id` může být ID i slug."""
@@ -7036,6 +7087,11 @@ def get_guest_hotel(hotel_id: str):
     public["pms_connected"] = bool(h.get("pms_type"))
     # Objednávky v chatu zapnuté → guest app u hotelu bez PMS nabídne „Můj pokoj" (jen číslo pokoje)
     public["orders_enabled"] = bool(h.get("pms_write_services") or h.get("pms_write_extension"))
+    # Vlastní odkazy na mapu oddělíme od názvů míst (host vidí název, tlačítko vede na odkaz).
+    public["place_links"] = _place_links(h.get("nearby_places"), h.get("hidden_gems"))
+    for _k in ("nearby_places", "hidden_gems"):
+        if isinstance(h.get(_k), list):
+            public[_k] = _place_names(h.get(_k))
     return {"status": "ok", "hotel": public}
 
 class GuestVisitRequest(BaseModel):
@@ -9037,8 +9093,8 @@ Pokud host žádá cestu nebo navigaci, použij PŘESNÝ popis výše krok za kr
 - WhatsApp Sport: {h.get('whatsapp_sport', 'N/A')}
 {contacts.prompt_block(h)}
 - Amenities: {', '.join(h.get('amenities', []))}
-- Turistická místa v okolí: {', '.join(h.get('nearby_places', []))}
-- Skrytá místa (kam chodí místní, ne turisté): {', '.join(h.get('hidden_gems', []))}
+- Turistická místa v okolí: {', '.join(_place_names(h.get('nearby_places')))}
+- Skrytá místa (kam chodí místní, ne turisté): {', '.join(_place_names(h.get('hidden_gems')))}
 INSTRUKCE K MÍSTŮM: Pokud host žádá tipy na okolí, doporučuj turistická místa přirozeně. Pokud se ptá na "místní tipy", "kam chodí místní", "co turisté neznají" nebo chce autentický zážitek — zdůrazni skrytá místa a uveď je jako insider tip: "tohle turisté obvykle neznají, ale místní to milují".
 - Description: {h.get('description', 'N/A')}
 - Extra info: {h.get('extra_info', 'N/A')}

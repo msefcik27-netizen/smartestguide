@@ -87,6 +87,62 @@ def pending(a: dict, utc_now: datetime) -> list:
     return out[:PENDING_MAX]
 
 
+# ── E-mail hotelu: nové dotazy bez odpovědi ───────────────────────────────────
+NOTIFY_EVERY_H = 23      # nejvýš jeden e-mail denně (smyčka běží po 6 h, proto ne přesně 24)
+NOTIFY_SHOW = 10         # kolik dotazů vypsat, zbytek jen počtem
+
+_DIGEST_T = {
+    "cs": {"subject": "{hotel}: {n} {noun} hostů bez odpovědi", "one": "dotaz", "few": "dotazy", "many": "dotazů",
+           "hello": "Dobrý den,",
+           "intro": "hosté se Alexe v hotelu {hotel} zeptali na věci, které zatím neví. Když odpověď doplníte, příště už odpoví sám.",
+           "more": "a další ({n})", "times": "{n}×", "btn": "Doplnit odpovědi",
+           "foot": "Tento přehled chodí nejvýš jednou denně a jen když přibude nový dotaz. Vypnete ho v portálu v části Alex se učí."},
+    "en": {"subject": "{hotel}: {n} guest {noun} without an answer", "one": "question", "few": "questions", "many": "questions",
+           "hello": "Hello,",
+           "intro": "guests at {hotel} asked Alex things he does not know yet. Add the answer and next time he will reply himself.",
+           "more": "and {n} more", "times": "{n}×", "btn": "Add answers",
+           "foot": "This summary is sent at most once a day and only when a new question appears. You can switch it off in the portal under Alex learns."},
+}
+
+
+def digest_new(hotel: dict, a: dict, utc_now: datetime) -> list:
+    """Dotazy bez odpovědi, o kterých hotel ještě e-mail nedostal. Prázdný seznam = neposílat
+    (hotel si upozornění vypnul, poslední e-mail odešel před méně než dnem, nebo nic nepřibylo)."""
+    if hotel.get("unanswered_notify") is False:
+        return []
+    last = str(hotel.get("unanswered_notified_at") or "")
+    if last and last > (utc_now - timedelta(hours=NOTIFY_EVERY_H)).isoformat():
+        return []
+    return [p for p in pending(a, utc_now) if str(p.get("at", "")) > last]
+
+
+def digest_email(hotel_name: str, rows: list, portal_url: str, lang: str = "en") -> dict:
+    """Předmět, HTML a prostý text e-mailu. Dotazy psali hosté, do HTML jdou vždy escapované."""
+    import html as _html
+    t = _DIGEST_T.get(lang) or _DIGEST_T["en"]
+    n = len(rows)
+    noun = t["one"] if n == 1 else (t["few"] if 2 <= n <= 4 else t["many"])
+    name = _clean(hotel_name, 120) or "Hotel"
+    shown, rest = rows[:NOTIFY_SHOW], n - min(n, NOTIFY_SHOW)
+    def cnt(r):
+        return f" ({t['times'].format(n=r['count'])})" if r.get("count", 1) > 1 else ""
+    li = "".join(f"<li style=\"margin-bottom:6px\">{_html.escape(_clean(r.get('q'), Q_MAX))}{cnt(r)}</li>" for r in shown)
+    more_html = f"<p style=\"color:#555\">{t['more'].format(n=rest)}</p>" if rest else ""
+    intro = t["intro"].format(hotel=_html.escape(name))
+    body = (f"<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1a1a2e\">"
+            f"<p>{t['hello']}</p><p style=\"line-height:1.6\">{intro}</p>"
+            f"<ul style=\"line-height:1.5;padding-left:20px\">{li}</ul>{more_html}"
+            f"<p style=\"margin:24px 0\"><a href=\"{_html.escape(portal_url, quote=True)}\" style=\"display:inline-block;background:#2c5fae;"
+            f"color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700\">{t['btn']} →</a></p>"
+            f"<p style=\"color:#888;font-size:12px;line-height:1.5\">{t['foot']}<br>SMARTEST GUIDE · support@smartestguide.com</p></div>")
+    lines = [t["hello"], "", t["intro"].format(hotel=name), ""]
+    lines += [f"- {_clean(r.get('q'), Q_MAX)}{cnt(r)}" for r in shown]
+    if rest:
+        lines.append(t["more"].format(n=rest))
+    lines += ["", f"{t['btn']}: {portal_url}", "", t["foot"]]
+    return {"subject": t["subject"].format(hotel=name, n=n, noun=noun), "html": body, "text": "\n".join(lines)}
+
+
 def add_pending(a: dict, q: str, lang: str, utc_now: datetime, topic: str = "") -> bool:
     """Zařadí dotaz mezi nezodpovězené (např. z hledání v portálu, které nic nenašlo).
     Stejný dotaz se za posledních 24 hodin nezapíše dvakrát. Vrací True, když byl přidán."""

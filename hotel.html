@@ -348,7 +348,7 @@ const EN_MAP = {
   "Místa v okolí — turistická":"Nearby places — tourist","Známé památky a místa která doporučujete všem hostům":"Well-known sights and places you recommend to all guests",
   "Místa v okolí — skrytá tipy":"Nearby places — hidden gems","Kam chodí místní — místa která turisté obvykle neznají":"Where locals go — places tourists usually don’t know",
   "Popis a další informace":"Description & additional info","Co byste chtěli hostům sdělit navíc":"Anything else you want guests to know",
-  "Embed widget — vložit na web":"Embed widget — add to your website","Přidejte chat tlačítko na web vašeho hotelu":"Add a chat button to your hotel website",
+  "Alex na vašem webu":"Alex on your website","👥 Pro personál":"👥 For staff","Přidejte chat tlačítko na web vašeho hotelu":"Add a chat button to your hotel website",
   "Vyzkoušet Alexe":"Try Alex","Otevřete chat přesně tak, jak ho uvidí váš host":"Open the chat exactly as your guest will see it",
   "Tiskové materiály":"Print materials","🚪 QR kartičky na pokoje":"🚪 Room QR cards","🖨️ Vygenerovat kartičky":"🖨️ Generate cards","QR plakát a letáky pro hosty — kdykoli ke stažení a tisku":"QR poster and flyers for guests — download and print anytime",
   "Aktivní nabídka pro hosty":"Active offer for guests","Alex ji zmíní hostům když se ptají na relevantní téma":"Alex mentions it when guests ask about a related topic",
@@ -505,6 +505,7 @@ const EN_MAP = {
   "— známé památky, restaurace, výlety. Alex je doporučí každému kdo se ptá na okolí.":"— well-known sights, restaurants, trips. Alex recommends them to anyone asking about the area.",
   "Přidej místo a stiskni Enter…":"Add a place and press Enter…",
   "Příklady: Karlův most (20 min), Restaurace U Zlaté hvězdy (5 min), Hrad Veveří (20 km)…":"Examples: Charles Bridge (20 min), Golden Star Restaurant (5 min), Veveří Castle (20 km)…",
+  "Chcete hosta navést na přesné místo? Za název napište svislou čáru a odkaz z mapy, třeba: Karlův most (20 min) | https://maps.app.goo.gl/…":"Want to send guests to the exact spot? After the name add a vertical bar and a map link, e.g.: Charles Bridge (20 min) | https://maps.app.goo.gl/…",
   "Skrytá místa":"Hidden gems",
   "— kam chodí místní, autentická místa mimo turistické trasy. Alex je představí jako insider tip —":"— where locals go, authentic places off the tourist track. Alex presents them as an insider tip —",
   "\"tady turisté obvykle nechodí, ale místní to milují\"":"“tourists don’t usually come here, but locals love it”",
@@ -1063,6 +1064,9 @@ function renderPortal() {
       <div style="font-size:11px;color:var(--muted);margin-top:8px;padding:0 4px">
         Příklady: Karlův most (20 min), Restaurace U Zlaté hvězdy (5 min), Hrad Veveří (20 km)…
       </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;padding:0 4px">
+        Chcete hosta navést na přesné místo? Za název napište svislou čáru a odkaz z mapy, třeba: Karlův most (20 min) | https://maps.app.goo.gl/…
+      </div>
     `, ['nearby_places'])}
 
     ${renderSection('💎', 'Místa v okolí — skrytá tipy', 'Kam chodí místní — místa která turisté obvykle neznají', `
@@ -1078,6 +1082,9 @@ function renderPortal() {
       </table>
       <div style="font-size:11px;color:var(--muted);margin-top:8px;padding:0 4px">
         Příklady: Hospoda U Chvojena (místní oblíbená, 10 min pěšky), Tajný park nad řekou (nikdo ho nezná), Ranní trh v úterý…
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;padding:0 4px">
+        Chcete hosta navést na přesné místo? Za název napište svislou čáru a odkaz z mapy, třeba: Karlův most (20 min) | https://maps.app.goo.gl/…
       </div>
     `, ['hidden_gems'])}
 
@@ -1098,7 +1105,7 @@ function renderPortal() {
       </table>
     `, ['description'])}
 
-    ${renderSection('🔌', 'Embed widget — vložit na web', 'Přidejte chat tlačítko na web vašeho hotelu', `
+    ${renderSection('🔌', 'Alex na vašem webu','Přidejte chat tlačítko na web vašeho hotelu', `
       <div style="margin-bottom:16px;font-size:14px;color:var(--muted);line-height:1.7">
         Vložte tento kód před <code style="background:var(--card);padding:2px 6px;border-radius:4px;font-size:13px">&lt;/body&gt;</code> na vašem webu. 
         Na stránce se zobrazí plovoucí chat tlačítko pro hosty.
@@ -1160,6 +1167,7 @@ function renderPortal() {
   <div id="monthly-report-section"></div>
   <div id="analytics-frame-section"></div>
   <div id="kb-frame-section"></div>
+  <div id="staff-frame-section"></div>
   `;
 
   translateDom(document.getElementById('main-container'));
@@ -1188,16 +1196,16 @@ let _sectionFields = {}; // uložíme fields pro každou sekci, scoring spočít
 // Jedna dlouhá stránka → 4 záložky: Přehled (statistiky, stav), Profil hotelu (sekce k vyplnění),
 // Alex & objednávky (Apaleo, objednávky, aktivní nabídka, vyzkoušet), Nasazení & účet (QR/tisk,
 // widget, předplatné, faktury, skupina). Obsah se nemění, jen se přepíná; Uložit změny zůstává.
-const PORTAL_TABS = [['prehled','📊 Přehled'],['analytika','📈 Analytika'],['profil','🏨 Profil hotelu'],['alex','✦ Alex & objednávky'],['znalosti','📚 Znalostní báze'],['ucet','🧾 Nasazení & účet']];
+const PORTAL_TABS = [['prehled','📊 Přehled'],['analytika','📈 Analytika'],['profil','🏨 Profil hotelu'],['alex','✦ Alex & objednávky'],['znalosti','📚 Znalostní báze'],['personal','👥 Pro personál'],['ucet','🧾 Nasazení & účet']];
 const PORTAL_TAB_OF = {            // sekce z renderSection podle (českého) titulu; ostatní = profil
   'Vyzkoušet Alexe':'alex', 'Aktivní nabídka pro hosty':'alex',
-  'Embed widget — vložit na web':'ucet', 'Tiskové materiály':'prehled'   // tisk = první na Přehledu (uživatel 11. 10.)
+  'Alex na vašem webu':'ucet', 'Tiskové materiály':'prehled'   // tisk = první na Přehledu (uživatel 11. 10.)
 };
 const PORTAL_SOLO = {};            // tab -> id bloku otevřeného z dlaždice (ostatní bloky tabu skryté); undefined = všechny
 const PORTAL_FIXED = {             // pevné bloky podle id / třídy
   'completeness-banner':'profil', 'group-section':'ucet', 'add-hotel-section':'ucet', 'pms-section':'alex',
   'orders-section':'alex', 'requests-section':'alex', 'helpdesk-section':'alex', 'learn-section':'alex', 'ratings-section':'alex', 'onboarding-wizard':'prehled', 'payment-section':'ucet', 'invoices-section':'ucet',
-  'monthly-report-section':'prehled', 'analytics-frame-section':'analytika', 'kb-frame-section':'znalosti'
+  'monthly-report-section':'prehled', 'analytics-frame-section':'analytika', 'kb-frame-section':'znalosti', 'staff-frame-section':'personal'
 };
 // Štítky dlaždic pevných bloků (sekce z renderSection si berou ikonu a titulek z DOM)
 const PORTAL_FIXED_TILE = {
@@ -1234,22 +1242,24 @@ function applyPortalTab(tab){
   const prof=document.getElementById('sidebar-profile'); if(prof) prof.hidden=(tab!=='profil');
   if(tab==='analytika') ensureAnalyticsFrame();
   if(tab==='znalosti') ensureKbFrame();
+  if(tab==='personal') ensureKbFrame(true);
 }
 // Záložka Znalostní báze: stránka /kb vložená do portálu (dokumenty hotelu, cloudové disky, asistent pro personál).
-function ensureKbFrame(){
-  const box = document.getElementById('kb-frame-section');
+// Záložka Pro personál: tatáž stránka, jen s kartou odkazu pro zaměstnance (view=staff).
+function ensureKbFrame(staff){
+  const box = document.getElementById(staff ? 'staff-frame-section' : 'kb-frame-section');
   if(!box) return;
   let f = box.querySelector('iframe');
   if(f && f.dataset.lang === (portalLang||'')) return;
   box.innerHTML = '';
   f = document.createElement('iframe');
   f.dataset.lang = portalLang||'';
-  f.title = tr('📚 Znalostní báze');
-  f.style.cssText = 'display:block;width:100%;border:0;min-height:70vh;border-radius:12px;background:transparent';
-  f.src = '/kb?embed=1&lang=' + encodeURIComponent(portalLang||'cs') + '&token=' + encodeURIComponent(token);
+  f.title = tr(staff ? '👥 Pro personál' : '📚 Znalostní báze');
+  f.style.cssText = 'display:block;width:100%;border:0;min-height:' + (staff ? '40vh' : '70vh') + ';border-radius:12px;background:transparent';
+  f.src = '/kb?embed=1' + (staff ? '&view=staff' : '') + '&lang=' + encodeURIComponent(portalLang||'cs') + '&token=' + encodeURIComponent(token);
   f.onload = () => {
     try{
-      const d = f.contentDocument, fit = () => { f.style.height = Math.max(400, d.documentElement.scrollHeight) + 'px'; };
+      const d = f.contentDocument, fit = () => { f.style.height = Math.max(staff ? 260 : 400, d.documentElement.scrollHeight) + 'px'; };
       fit();
       if(window.ResizeObserver) new ResizeObserver(fit).observe(d.body);
     }catch(e){ f.style.height = '2400px'; }
@@ -2692,6 +2702,7 @@ const LEARN_T = {
       ownQ:'Otázka hosta (např. Půjčujete kola?)', ownA:'Odpověď hotelu', add:'Přidat',
       saved:'Uloženo — Alex už odpověď zná', removed:'Smazáno', skipped:'Dotaz odebrán ze seznamu', full:'Seznam je plný (max. {n} odpovědí). Smažte některou starší.',
       empty:'Vyplňte otázku i odpověď.', err:'Uložení se nepovedlo, zkuste to znovu.',
+      mail:'Posílat mi nové dotazy bez odpovědi e-mailem (nejvýš jednou denně)', mailOn:'E-mail zapnutý', mailOff:'E-mail vypnutý',
       note:'Odpověď uvidí hosté. Alex ji řekne vlastními slovy a v jazyce hosta — stačí ji napsat česky.'},
   en:{title:'Alex learns', desc:'questions Alex could not answer — add the answer and next time he will know',
       pend:'Waiting for your answer', none:'No unanswered questions. 👍', ph:'Write the answer the way you would tell a guest…',
@@ -2701,6 +2712,7 @@ const LEARN_T = {
       ownQ:'Guest question (e.g. Do you rent bikes?)', ownA:'Hotel answer', add:'Add',
       saved:'Saved — Alex now knows the answer', removed:'Deleted', skipped:'Question removed from the list', full:'The list is full (max. {n} answers). Delete an older one.',
       empty:'Fill in both the question and the answer.', err:'Saving failed, please try again.',
+      mail:'E-mail me new unanswered questions (once a day at most)', mailOn:'E-mail switched on', mailOff:'E-mail switched off',
       note:'Guests will see the answer. Alex says it in his own words and in the guest\'s language — any language works.'}
 };
 let _learnData=null, _learnDrafts={}, _learnDeepLinkDone=false;
@@ -2773,7 +2785,8 @@ async function loadLearnSection(data){
       <span class="section-toggle-lbl">${tr(openNow?'Sbalit':'Rozbalit')}</span><div class="section-chevron ${oc}">▼</div>
     </div>
     <div class="section-body ${oc}">
-      <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">${L.note}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">${L.note}</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:16px;cursor:pointer"><input type="checkbox" ${d.notify!==false?'checked':''} onchange="learnKeepDrafts();learnPost('learn-notify',{on:this.checked},this.checked?LEARN_T[portalLang==='en'?'en':'cs'].mailOn:LEARN_T[portalLang==='en'?'en':'cs'].mailOff)" style="width:16px;height:16px;accent-color:var(--accent)"> ${L.mail}</label>
       <div style="${h4}">${L.pend}</div>
       ${pend||`<div style="font-size:13px;color:var(--muted);margin-bottom:10px">${L.none}</div>`}
       <div style="${h4};margin-top:20px">${L.learned}${(d.learned||[]).length?` (${d.learned.length}/${d.max||150})`:''}</div>
