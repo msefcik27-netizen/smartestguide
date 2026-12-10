@@ -732,7 +732,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.47"
+APP_VERSION = "0.5.48"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -11046,17 +11046,25 @@ def get_portal_link(hotel_id: str, request: Request):
 # ─────────────────────────────────────────────
 # Privacy Policy & Terms of Service stránky
 # ─────────────────────────────────────────────
+def _legal_page(html: str, path: str, lang: str) -> HTMLResponse:
+    """Právní stránka s kanonickou adresou. Bez ní Google bral /privacy a
+    /privacy?lang=en jako duplicity a kanonickou verzi si vybíral sám
+    (Search Console 12/2026). Bez parametru = angličtina = ?lang=en."""
+    canon = f"{_SEO_BASE}{path}?lang={'cs' if lang == 'cs' else 'en'}"
+    html = html.replace("</title>", f'</title>\n<link rel="canonical" href="{canon}"/>', 1)
+    return HTMLResponse(content=html)
+
 @app.get("/privacy")
 def privacy_policy(lang: str = "en"):
     if lang == "cs":
-        return HTMLResponse(content=PRIVACY_CS)
-    return HTMLResponse(content=PRIVACY_EN)
+        return _legal_page(PRIVACY_CS, "/privacy", "cs")
+    return _legal_page(PRIVACY_EN, "/privacy", "en")
 
 @app.get("/terms")
 def terms_of_service(lang: str = "en"):
     if lang == "cs":
-        return HTMLResponse(content=TERMS_CS)
-    return HTMLResponse(content=TERMS_EN)
+        return _legal_page(TERMS_CS, "/terms", "cs")
+    return _legal_page(TERMS_EN, "/terms", "en")
 
 @app.get("/data")
 def data_page(lang: str = "en"):
