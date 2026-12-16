@@ -2,28 +2,29 @@
 from contact_guard import client_ip_from_headers, looks_like_bot, MIN_FILL_MS
 
 
-def test_ip_posledni_polozka():
-    assert client_ip_from_headers("1.1.1.1, 2.2.2.2, 9.9.9.9") == "9.9.9.9"
+def test_ip_real_ip_ma_prednost():
+    assert client_ip_from_headers("203.0.113.7", "1.1.1.1, 2.2.2.2") == "203.0.113.7"
 
 
-def test_ip_podvrzena_prvni_polozka_nema_vliv():
-    a = client_ip_from_headers("10.0.0.1, 203.0.113.7")
-    b = client_ip_from_headers("10.0.0.2, 203.0.113.7")
+def test_ip_podvrzene_xff_nema_vliv():
+    a = client_ip_from_headers("203.0.113.7", "10.0.0.1")
+    b = client_ip_from_headers("203.0.113.7", "10.0.0.2, 10.0.0.3")
     assert a == b == "203.0.113.7"
 
 
-def test_ip_jedna_polozka():
-    assert client_ip_from_headers(" 203.0.113.7 ") == "203.0.113.7"
+def test_ip_bez_real_ip_prvni_polozka_xff():
+    assert client_ip_from_headers("", " 198.51.100.4 , 100.64.0.2") == "198.51.100.4"
 
 
-def test_ip_prazdna_hlavicka():
-    assert client_ip_from_headers("", "127.0.0.1") == "127.0.0.1"
-    assert client_ip_from_headers(" , ", "127.0.0.1") == "127.0.0.1"
-    assert client_ip_from_headers(None, "") == "unknown"
+def test_ip_prazdne_hlavicky():
+    assert client_ip_from_headers("", "", "127.0.0.1") == "127.0.0.1"
+    assert client_ip_from_headers(" ", " , ", "127.0.0.1") == "127.0.0.1"
+    assert client_ip_from_headers(None, None, "") == "unknown"
 
 
 def test_ip_orez_delky():
-    assert len(client_ip_from_headers("x" * 500)) == 64
+    assert len(client_ip_from_headers("x" * 500, "")) == 64
+    assert len(client_ip_from_headers("", "y" * 500)) == 64
 
 
 def test_bot_vyplnena_past():

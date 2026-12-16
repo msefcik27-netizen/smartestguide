@@ -779,9 +779,10 @@ _CHAT_MAX_HIST = 2000    # nejdelší jedna zpráva v historii (znaky)
 _rl_hits = {}
 
 def _client_ip(request) -> str:
-    # Poslední položku X-Forwarded-For připisuje Railway, první si může poslat klient sám.
+    # X-Real-IP nastavuje Railway; první položku X-Forwarded-For si může poslat klient sám.
     import contact_guard
     return contact_guard.client_ip_from_headers(
+        request.headers.get("x-real-ip", ""),
         request.headers.get("x-forwarded-for", ""),
         request.client.host if request.client else "unknown")
 
