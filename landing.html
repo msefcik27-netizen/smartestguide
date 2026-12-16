@@ -893,7 +893,8 @@ footer{padding:30px 5vw 26px;margin:0 24px 24px;background:#fff;border-radius:0 
           <div class="form-group"><label id="c-l-name">Your name</label><input type="text" id="c-in-name" placeholder="John Smith" required/></div>
           <div class="form-group"><label id="c-l-email">Email</label><input type="email" id="c-in-email" placeholder="john@hotel.com" required/></div>
           <div class="form-group"><label id="c-l-msg">Message</label><textarea id="c-in-msg" rows="5" placeholder="Tell us about your hotel or ask a question…" style="resize:vertical" required></textarea></div>
-          <button type="submit" class="btn-primary" id="c-send" style="width:100%;padding:14px;font-size:15px">Send message →</button>
+          <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Fax<input type="text" id="c-in-fax" name="fax" tabindex="-1" autocomplete="off"/></label></div>
+          <button type="submit" class="btn-primary" id="c-send"style="width:100%;padding:14px;font-size:15px">Send message →</button>
         </form>
       </div>
     </div>
@@ -1111,7 +1112,8 @@ async function submitContact(e){
   btn.innerHTML=cs?'Odesílám…':'Sending…';
   try{
     const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:name,email:email,message:message})});
+      body:JSON.stringify({name:name,email:email,message:message,
+        fax:(document.getElementById('c-in-fax')||{}).value||'',elapsed_ms:Math.round(performance.now())})});
     if(!r.ok) throw new Error('send failed');
     form.innerHTML='<div style="text-align:center;padding:32px;color:var(--teal)"><div style="font-size:40px;margin-bottom:12px">✓</div>'
       +'<div style="font-size:16px;font-weight:600">'+(cs?'Zpráva odeslána!':'Message sent!')+'</div>'
