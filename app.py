@@ -732,7 +732,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.49"
+APP_VERSION = "0.5.50"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -779,10 +779,11 @@ _CHAT_MAX_HIST = 2000    # nejdelší jedna zpráva v historii (znaky)
 _rl_hits = {}
 
 def _client_ip(request) -> str:
-    xff = request.headers.get("x-forwarded-for", "")
-    if xff:
-        return xff.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    # Poslední položku X-Forwarded-For připisuje Railway, první si může poslat klient sám.
+    import contact_guard
+    return contact_guard.client_ip_from_headers(
+        request.headers.get("x-forwarded-for", ""),
+        request.client.host if request.client else "unknown")
 
 def _rate_limit_ok(key: str, max_hits: int = _RL_MAX_PER_MIN, window: int = _RL_WINDOW) -> bool:
     now = _time.time()
@@ -4109,6 +4110,8 @@ class ContactRequest(BaseModel):
     name: str
     email: str
     message: str
+    fax: str = ""                 # past na roboty: skryté pole, člověk ho nevyplní
+    elapsed_ms: float | None = None   # ms od načtení stránky do odeslání
 
 @app.post("/api/contact")
 async def contact_form(req: ContactRequest, request: Request):
@@ -4116,6 +4119,11 @@ async def contact_form(req: ContactRequest, request: Request):
     Reply-To = e-mail odesílatele, ať lze rovnou odpovědět."""
     if not _rate_limit_ok(f"contact:{_client_ip(request)}", max_hits=5, window=3600):
         raise HTTPException(429, "Příliš mnoho zpráv. Zkuste to prosím později.")
+    import contact_guard
+    if contact_guard.looks_like_bot(req.fax, req.elapsed_ms):
+        # Robotovi vracíme stejnou odpověď jako člověku, ať nepozná, že zpráva nikam nešla.
+        logging.info("Kontaktní formulář: zpráva zahozena jako robot")
+        return {"ok": True}
     name = (req.name or "").strip()
     email = (req.email or "").strip()
     message = (req.message or "").strip()
