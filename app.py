@@ -732,7 +732,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.52"
+APP_VERSION = "0.5.53"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -11160,6 +11160,7 @@ DATA_CS = LEGAL_CSS + """
     <li><strong>OpenAI (USA) a ElevenLabs</strong> — hlasový výstup. Dostávají jen text odpovědi, která se právě čte nahlas.</li>
     <li><strong>Apaleo (Německo)</strong> — jen pokud máte napojený hotelový systém Apaleo.</li>
     <li><strong>Brevo (Německo)</strong> — odesílání e-mailů hotelu. <strong>Stripe</strong> — platby hotelů; údaje hostů nezpracovává.</li>
+    <li><strong>OpenStreetMap a jsDelivr</strong> — mapa pro vyznačení místa v portálu. Načte se až po otevření mapy; vidí IP adresu a hledanou adresu, data hotelu ani hostů nedostávají.</li>
   </ul>
   <p>Podrobnosti a právní rámec najdete v <a href="/privacy?lang=cs" style="color:#2fd0d8">Zásadách ochrany osobních údajů</a>.</p>
 
@@ -11222,6 +11223,7 @@ DATA_EN = LEGAL_CSS + """
     <li><strong>OpenAI (USA) and ElevenLabs</strong> — voice output. They receive only the text of the answer being read aloud.</li>
     <li><strong>Apaleo (Germany)</strong> — only if your hotel is connected to the Apaleo system.</li>
     <li><strong>Brevo (Germany)</strong> — sending e-mails to the hotel. <strong>Stripe</strong> — hotel payments; it does not process guest data.</li>
+    <li><strong>OpenStreetMap and jsDelivr</strong> — the map for marking a place in the portal. Loaded only when the map is opened; they see the IP address and the searched address, and receive no hotel or guest data.</li>
   </ul>
   <p>Details and the legal framework are in the <a href="/privacy?lang=en" style="color:#2fd0d8">Privacy Policy</a>.</p>
 
@@ -11245,7 +11247,7 @@ PRIVACY_CS = LEGAL_CSS + """
 <div class="container">
   <a href="/landing" class="back">← Zpět na hlavní stránku</a>
   <h1>Zásady ochrany osobních údajů</h1>
-  <div class="subtitle">Poskytovatele aplikace SmartestGuide · Účinnost od 1. 6. 2025 · Naposledy aktualizováno 1. 8. 2026</div>
+  <div class="subtitle">Poskytovatele aplikace SmartestGuide · Účinnost od 1. 6. 2025 · Naposledy aktualizováno 19. 12. 2026</div>
 
   <h2>I. Úvodní ustanovení</h2>
   <h3>Správce osobních údajů</h3>
@@ -11283,6 +11285,14 @@ PRIVACY_CS = LEGAL_CSS + """
     <li><strong>Railway Corp. (hosting, region EU)</strong> — provoz aplikace a databáze.</li>
     <li><strong>Stripe, Inc.</strong> — zpracování plateb hotelů (klientů); údaje hostů nezpracovává.</li>
     <li><strong>Brevo (Sendinblue GmbH, Německo)</strong> — odesílání transakčních e-mailů hotelům.</li>
+  </ul>
+  <h3>Mapy a počasí</h3>
+  <p>Mapu a počasí načítá váš prohlížeč přímo od jejich poskytovatelů. Ti při tom vidí technické údaje spojení (zejména IP adresu) a hledanou adresu nebo místo; jméno, číslo pokoje ani obsah konverzace jim neposíláme.</p>
+  <ul>
+    <li><strong>OpenStreetMap</strong> (OpenStreetMap Foundation, Spojené království) — mapové podklady a hledání adres: v hotelovém portálu při vyznačení místa na mapě, v aplikaci hosta při zjištění polohy hotelu pro počasí.</li>
+    <li><strong>jsDelivr</strong> — doručení mapové knihovny do hotelového portálu; načte se až ve chvíli, kdy hotel mapu otevře.</li>
+    <li><strong>Open-Meteo</strong> (Švýcarsko) — předpověď počasí pro místo hotelu.</li>
+    <li><strong>Google Mapy, Apple Mapy, Mapy.com a Waze</strong> — jen když si host sám zvolí navigaci nebo zobrazení mapy; dál platí zásady zvoleného poskytovatele.</li>
   </ul>
 
   <h2>V. Přenos do třetích zemí</h2>
@@ -11327,7 +11337,7 @@ PRIVACY_EN = LEGAL_CSS + """
 <div class="container">
   <a href="/landing" class="back">← Back to homepage</a>
   <h1>Privacy Policy</h1>
-  <div class="subtitle">SmartestGuide application provider · Effective from 1 June 2025 · Last updated 1 August 2026</div>
+  <div class="subtitle">SmartestGuide application provider · Effective from 1 June 2025 · Last updated 19 December 2026</div>
 
   <h2>I. Introduction</h2>
   <h3>Data Controller</h3>
@@ -11365,6 +11375,14 @@ PRIVACY_EN = LEGAL_CSS + """
     <li><strong>Railway Corp. (hosting, EU region)</strong> — application and database hosting.</li>
     <li><strong>Stripe, Inc.</strong> — payment processing for hotels (clients); it does not process guest data.</li>
     <li><strong>Brevo (Sendinblue GmbH, Germany)</strong> — transactional e-mails to hotels.</li>
+  </ul>
+  <h3>Maps and weather</h3>
+  <p>Maps and weather are loaded by your browser directly from their providers. In doing so they see technical connection data (in particular the IP address) and the address or place being searched; we do not send them your name, room number or conversation content.</p>
+  <ul>
+    <li><strong>OpenStreetMap</strong> (OpenStreetMap Foundation, United Kingdom) — map tiles and address search: in the hotel portal when marking a place on the map, in the guest app when locating the hotel for the weather.</li>
+    <li><strong>jsDelivr</strong> — delivery of the map library to the hotel portal; it is loaded only when the hotel opens the map.</li>
+    <li><strong>Open-Meteo</strong> (Switzerland) — weather forecast for the hotel's location.</li>
+    <li><strong>Google Maps, Apple Maps, Mapy.com and Waze</strong> — only when the guest chooses navigation or a map view; the chosen provider's own policy then applies.</li>
   </ul>
 
   <h2>V. International transfers</h2>
