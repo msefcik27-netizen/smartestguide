@@ -1875,6 +1875,30 @@ function formatBotText(text){
         h = h.replace(regex, `$1 <a class="nav-chip" href="${navUrl}" target="_blank" rel="noopener" data-nav="${q}" onclick="return openNav(this)">🧭 ${navLabel()} ›</a>`);
       }
     });
+    // 3b. Parkování a doporučené firmy s adresou: tlačítko navigace hned za názvem (nebo za adresou),
+    //     aby host nemusel adresu přepisovat do map. Jen první zmínka a jen v textu mimo hotové odkazy.
+    const targets = (hotelData.parking_places||[]).concat((hotelData.partner_tips||[]).filter(p => p && p.consent));
+    const nParking = (hotelData.parking_places||[]).length;
+    targets.forEach((t, ti) => {
+      const addr = String((t && t.address) || '').trim();
+      const name = String((t && t.name) || '').trim();
+      if(addr.length < 5) return;
+      const q = encodeURIComponent(addr);
+      const drive = ti < nParking ? ' data-drive="1"' : '';
+      const chip = ` <a class="nav-chip" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener" data-nav="${q}"${drive} onclick="return openNav(this)">🧭 ${navLabel()} ›</a>`;
+      const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      for(const needle of [name, addr]){
+        if(needle.length < 4) continue;
+        const re = new RegExp(escRe(needle), 'i');
+        let done = false;
+        h = h.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/).map((part, i) => {
+          if(done || (i % 2) || !re.test(part)) return part;
+          done = true;
+          return part.replace(re, m => m + '\u0000');
+        }).join('');
+        if(done){ h = h.replace('\u0000', chip); break; }
+      }
+    });
   }
   // 4. Telefon a e-mail na jedno klepnutí (jen v textu, ne uvnitř už hotových odkazů)
   h = h.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/).map((part, i) => (i % 2) ? part : linkContacts(part)).join('');
@@ -2491,11 +2515,13 @@ function openNav(el, mapFirst){
   try{
     const q=el.getAttribute('data-nav')||''; if(!q) return true;
     let name=''; try{ name=decodeURIComponent(q); }catch(e){ name=q; }
+    const drive=el.getAttribute('data-drive')==='1';   // parkování: trasa autem, ne pěšky
     const opt=(href,icon,label)=>`<a class="x-opt" href="${href}" target="_blank" rel="noopener" onclick="hideX()"><span class="i">${icon}</span>${label}</a>`;
     const html=`<div class="x-sub">📍 ${esc(name)}<br>${xT('nav_sub')}</div>`
-      +opt('https://www.google.com/maps/dir/?api=1&destination='+q,'🧭',xT('g'))
-      +opt('https://maps.apple.com/?daddr='+q+'&dirflg=w','🍎',xT('a'))
+      +opt('https://www.google.com/maps/dir/?api=1&destination='+q+(drive?'&travelmode=driving':''),'🧭',xT('g'))
+      +opt('https://maps.apple.com/?daddr='+q+'&dirflg='+(drive?'d':'w'),'🍎',xT('a'))
       +opt('https://mapy.com/fnc/v1/search?query='+q,'🗺',xT('m'))
+      +opt('https://waze.com/ul?q='+q+'&navigate=yes','🚗','Waze')
       +`<button type="button" class="x-opt" id="x-here" onclick="showMapHere('${q.replace(/'/g,'%27')}')"><span class="i">👁</span>${xT('here')}</button><div id="x-map-box"></div>`;
     showX(xT('nav_title'), html);
     if(mapFirst) showMapHere(q);

@@ -1724,9 +1724,9 @@ function renderParking(items) {
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === (cur||'') ? ' selected' : ''}>${t}</option>`).join('');
   return items.map((p, i) => `
     <div id="pk-row-${i}" style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--surface2)">
-      <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:8px;margin-bottom:10px;align-items:center">
+      <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px;align-items:center">
+        <select id="pk-type-${i}" onchange="markChanged()" title="Typ místa" style="${PK_IN};font-weight:700">${opts(PK_TYPES, p.type||'garage')}</select>
         ${inp(i, 'name', 'Název (např. Garáž hotelu, Parkoviště na náměstí)', p.name||'')}
-        <select id="pk-type-${i}" onchange="markChanged()" style="${PK_IN}">${opts(PK_TYPES, p.type||'garage')}</select>
         <button type="button" onclick="removeParking(${i})" title="Odebrat" style="background:rgba(255,80,80,.15);border:1px solid rgba(255,80,80,.3);color:#ff5050;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px">✕</button>
       </div>
       <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Největší auto, které se vejde (v metrech)</div>

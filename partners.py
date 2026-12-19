@@ -110,7 +110,8 @@ RULES = """PRAVIDLA PRO DOPORUČENÉ FIRMY:
 - Vždy řekni, že jde o doporučení hotelu (např. „hotel doporučuje…", „spolupracujeme s…"). Nikdy ji nevydávej za nezávislé hodnocení ani za jedinou možnost.
 - Používej jen údaje uvedené výše. Cenu, otevírací dobu nebo nabídku, která tu není, si nevymýšlej – odkaž hosta na web nebo telefon firmy.
 - U cen a otevírací doby dodej, že je dobré si je ověřit přímo u firmy. Údaj [nečitelné] znamená, že ho neznáš.
-- Výhodu pro hosty hotelu (slevu, kód) zmiň, když firmu doporučuješ."""
+- Výhodu pro hosty hotelu (slevu, kód) zmiň, když firmu doporučuješ.
+- Má-li firma uvedenou adresu, napiš název firmy přesně podle seznamu: hostovi se u něj samo zobrazí tlačítko navigace do map. Neraď mu, ať si adresu zadává do navigace sám."""
 
 
 def partner_line(p: dict) -> str:

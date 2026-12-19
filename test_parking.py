@@ -63,6 +63,17 @@ def test_prompt_block_empty_without_places():
     assert pk.prompt_block({"parking_places": []}) == ""
 
 
+def test_nav_rule_only_with_address():
+    """Pokyn o tlačítku navigace jde do promptu jen tehdy, když má některé místo adresu."""
+    bez = pk.prompt_block(pk.normalize({"parking_places": [{"name": "Garáž hotelu", "price": "450 Kč"}]}))
+    s = pk.prompt_block(pk.normalize({"parking_places": [
+        {"name": "Garáž hotelu", "price": "450 Kč"},
+        {"name": "Parkoviště", "type": "lot", "address": "Senovážné náměstí, České Budějovice"}]}))
+    assert "NAVIGACE NA PARKOVÁNÍ" not in bez
+    assert "NAVIGACE NA PARKOVÁNÍ" in s and "Waze" in s
+    assert not pk.has_address({"parking_places": [{"name": "X", "address": "a"}]})
+
+
 def test_prompt_block_contains_data_and_rules():
     h = pk.normalize({"parking_places": [
         {"name": "Garáž hotelu", "type": "garage", "max_height_cm": "1,90", "max_length_cm": "5",
