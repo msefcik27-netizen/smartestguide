@@ -13,12 +13,14 @@ Pravidla:
   • Alex firmu vždy představí jako doporučení hotelu (žádná skrytá reklama).
 
 Kde data žijí: hotel["partner_tips"] … [{name, category, description, offer, address, phone, email, web,
-hours, price, details, source, consent, consent_at}]
+hours, price, details, source, consent, consent_at, lat, lng}]  (lat, lng = bod vyznačený na mapě v portálu)
 Čisté funkce mají testy v test_partners.py; síť a AI jsou vyměnitelné.
 """
 import os, re, json, base64, socket, asyncio, logging, ipaddress
 from datetime import datetime
 from urllib.parse import urlparse, urljoin
+
+import places as _places
 
 MAX_PARTNERS = 20
 MAX_FILES = 4                         # leták: líc, rub a případně další strany
@@ -85,6 +87,8 @@ def normalize_partner(p, now: str = ""):
     out["consent"] = _truthy(p.get("consent"))
     at = _clean(p.get("consent_at"), 40)
     out["consent_at"] = (at or now or datetime.utcnow().isoformat(timespec="seconds")) if out["consent"] else ""
+    pt = _places.coord(p.get("lat"), p.get("lng"))
+    out["lat"], out["lng"] = pt if pt else (None, None)
     return out
 
 
@@ -110,7 +114,8 @@ RULES = """PRAVIDLA PRO DOPORUČENÉ FIRMY:
 - Vždy řekni, že jde o doporučení hotelu (např. „hotel doporučuje…", „spolupracujeme s…"). Nikdy ji nevydávej za nezávislé hodnocení ani za jedinou možnost.
 - Používej jen údaje uvedené výše. Cenu, otevírací dobu nebo nabídku, která tu není, si nevymýšlej – odkaž hosta na web nebo telefon firmy.
 - U cen a otevírací doby dodej, že je dobré si je ověřit přímo u firmy. Údaj [nečitelné] znamená, že ho neznáš.
-- Výhodu pro hosty hotelu (slevu, kód) zmiň, když firmu doporučuješ."""
+- Výhodu pro hosty hotelu (slevu, kód) zmiň, když firmu doporučuješ.
+- Má-li firma uvedenou adresu nebo polohu vyznačenou na mapě, napiš název firmy přesně podle seznamu: hostovi se u něj samo zobrazí tlačítko navigace do map. Neraď mu, ať si adresu zadává do navigace sám."""
 
 
 def partner_line(p: dict) -> str:
@@ -121,6 +126,8 @@ def partner_line(p: dict) -> str:
                    ("web", "web")):
         if p.get(k):
             bits.append(f"{lab}: {_clean(p[k], _TEXT_LIMITS[k])}")
+    if _places.coord(p.get("lat"), p.get("lng")):
+        bits.append("poloha vyznačena na mapě (host má u názvu tlačítko navigace)")
     line = "; ".join(bits)
     if p.get("details"):
         line += "\n  podrobnosti: " + _clean(p["details"], _TEXT_LIMITS["details"], True).replace("\n", " / ")

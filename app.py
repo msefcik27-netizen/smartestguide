@@ -732,7 +732,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.50"
+APP_VERSION = "0.5.52"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -7098,6 +7098,8 @@ def get_guest_hotel(hotel_id: str):
     public["orders_enabled"] = bool(h.get("pms_write_services") or h.get("pms_write_extension"))
     # Vlastní odkazy na mapu oddělíme od názvů míst (host vidí název, tlačítko vede na odkaz).
     public["place_links"] = _place_links(h.get("nearby_places"), h.get("hidden_gems"))
+    # Bod, který hotel vyznačil na mapě v portálu: {název: [šířka, délka]}.
+    public["place_points"] = places.points(h.get("nearby_places"), h.get("hidden_gems"))
     for _k in ("nearby_places", "hidden_gems"):
         if isinstance(h.get(_k), list):
             public[_k] = _place_names(h.get(_k))
