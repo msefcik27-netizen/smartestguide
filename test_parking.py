@@ -197,3 +197,19 @@ def test_fuel_missing():
     assert not pk.fuel_missing(h, "Auta na LPG a CNG do garáže nesmějí.")
     assert not pk.fuel_missing({"parking_places": [{"name": "Dvůr", "max_height_cm": 200}]}, "Dvůr je zdarma.")
     assert not pk.fuel_missing({}, "cokoli")
+
+
+def test_point_on_map_is_kept_and_gives_navigation():
+    out = pk.normalize({"parking_places": [{"name": "Garáž", "lat": "48.9745001", "lng": 14.4743},
+                                           {"name": "Dvůr", "lat": "999", "lng": "14"},
+                                           {"name": "Ulice", "address": "Kněžská 5"}]})["parking_places"]
+    assert (out[0]["lat"], out[0]["lng"]) == (48.9745, 14.4743)
+    assert (out[1]["lat"], out[1]["lng"]) == (None, None)
+    assert (out[2]["lat"], out[2]["lng"]) == (None, None)
+    only_point = {"parking_places": [out[0]]}
+    assert pk.has_address(only_point)
+    block = pk.prompt_block(only_point)
+    assert "poloha vyznačena na mapě" in block and "NAVIGACE NA PARKOVÁNÍ" in block
+    assert "48.97" not in block          # souřadnice Alex nepotřebuje a hostovi je neříká
+    assert "poloha vyznačena" not in pk.place_line(out[2])
+    assert "NAVIGACE NA PARKOVÁNÍ" not in pk.prompt_block({"parking_places": [out[1]]})

@@ -185,3 +185,13 @@ if __name__ == "__main__":
                 print("ERR ", name, type(e).__name__, e)
     print("hotovo, chyb:", fails)
     sys.exit(1 if fails else 0)
+
+
+def test_point_on_map_is_kept():
+    rows = pt.normalize({"partner_tips": [{"name": "Půjčovna", "consent": True, "lat": "48.97", "lng": "14.47"},
+                                          {"name": "Bistro", "consent": True, "lat": "x", "lng": "14.47"}]})["partner_tips"]
+    assert (rows[0]["lat"], rows[0]["lng"]) == (48.97, 14.47)
+    assert (rows[1]["lat"], rows[1]["lng"]) == (None, None)
+    assert "poloha vyznačena na mapě" in pt.partner_line(rows[0])
+    assert "poloha vyznačena" not in pt.partner_line(rows[1])
+    assert "48.97" not in pt.prompt_block({"partner_tips": rows})

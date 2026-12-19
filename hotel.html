@@ -86,6 +86,12 @@ html{color-scheme:light}
     .tag-item button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:14px;line-height:1;padding:0;opacity:.7}
     .tag-item button:hover{opacity:1}
     .tag-input{border:none;background:transparent;color:var(--text);font-size:12px;outline:none;min-width:120px;padding:3px 4px}
+    /* Místa v okolí: pod sebou, u každého tlačítko „Vyznačit na mapě" */
+    .tags-wrap.tags-list{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+    .tags-list .tag-item{border-radius:10px;white-space:normal;padding:6px 10px;gap:10px}
+    .tag-item button.tag-map{font-size:11.5px;font-weight:600;opacity:1;white-space:nowrap;color:#00d4aa;border:1px solid rgba(0,212,170,.4);border-radius:8px;padding:4px 9px;background:rgba(0,212,170,.1)}
+    .tag-item button.tag-map:hover{background:rgba(0,212,170,.2)}
+    .tags-list .tag-input{padding:6px 4px}
 
     /* Buttons */
     .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:8px;font-family:var(--font-body);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;white-space:nowrap}
@@ -428,6 +434,19 @@ const EN_MAP = {
   "např. Vjezd do garáže je z ulice Kněžská, zazvoňte u vrat na recepci.":"e.g. The garage entrance is from Kněžská street, ring reception at the gate.",
   "např. Jen 6 míst, velká auta na místa č. 1 a 2":"e.g. Only 6 spaces, large cars to spaces 1 and 2",
   "Nejvýše 8 parkovacích míst.":"At most 8 parking places.",
+  "Vyznačit místo na mapě":"Mark the place on the map","Změnit místo na mapě":"Change the place on the map",
+  "Místo je vyznačené na mapě":"The place is marked on the map","Odebrat bod":"Remove the point",
+  "Host pak dostane navigaci přesně na tento bod.":"The guest then gets navigation exactly to this point.",
+  "Klepněte do mapy přesně tam, kam má host dojet nebo dojít (vjezd, vchod). Špendlík můžete i přetáhnout.":"Tap the map exactly where the guest should arrive (entrance, gate). You can also drag the pin.",
+  "Hledat adresu nebo místo":"Search for an address or place","Najít":"Find","Zrušit":"Cancel","Použít toto místo":"Use this place",
+  "Načítám mapu…":"Loading the map…","Mapu se nepodařilo načíst. Zkuste to prosím znovu.":"The map could not be loaded. Please try again.",
+  "Vybraný bod:":"Selected point:","Špendlík můžete přetáhnout.":"You can drag the pin.","Hledám…":"Searching…",
+  "Adresu se nepodařilo najít. Zkuste ji upřesnit, nebo místo najděte v mapě ručně.":"The address was not found. Try to refine it, or find the place on the map yourself.",
+  "Nejdřív klepněte do mapy na místo, které chcete vyznačit.":"First tap the map on the place you want to mark.",
+  "Špendlík je na nalezené adrese. Posuňte ho na přesné místo a potvrďte.":"The pin is on the address we found. Move it to the exact place and confirm.",
+  "Adresu jsme nenašli. Najděte místo v mapě a klepněte na něj.":"We did not find the address. Find the place on the map and tap it.",
+  "na mapě":"on the map","odkaz na mapu":"map link","Změnit":"Change","Vyznačit na mapě":"Mark on the map",
+  "Chcete hosta navést na přesné místo? Přidejte místo a klepněte u něj na „📍 Vyznačit na mapě“. Dřívější zápis s odkazem za svislou čárou funguje dál.":"Want to guide the guest to the exact spot? Add the place and tap “📍 Mark on the map” next to it. The earlier way with a link after a vertical bar still works.",
   "Další kontakty":"More contacts","+ Přidat kontakt":"+ Add contact","Zatím žádný další kontakt.":"No extra contact yet.",
   "Přidejte libovolný další kontakt a pojmenujte si ho po svém: Recepce 2, Masáže, Půjčovna kol… Do poznámky napište, co tam host vyřídí (například druhy masáží, ceny a jak se platí). Alex to hostům řekne.":"Add any extra contact and name it your way: Reception 2, Massages, Bike rental… In the note, write what guests can arrange there (for example massage types, prices and how to pay). Alex will tell the guests.",
   "Typ":"Type","📞 Telefon":"📞 Phone","✉️ E-mail":"✉️ E-mail","💬 WhatsApp":"💬 WhatsApp",
@@ -1065,7 +1084,7 @@ function renderPortal() {
         Příklady: Karlův most (20 min), Restaurace U Zlaté hvězdy (5 min), Hrad Veveří (20 km)…
       </div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;padding:0 4px">
-        Chcete hosta navést na přesné místo? Za název napište svislou čáru a odkaz z mapy, třeba: Karlův most (20 min) | https://maps.app.goo.gl/…
+        Chcete hosta navést na přesné místo? Přidejte místo a klepněte u něj na „📍 Vyznačit na mapě“. Dřívější zápis s odkazem za svislou čárou funguje dál.
       </div>
     `, ['nearby_places'])}
 
@@ -1084,7 +1103,7 @@ function renderPortal() {
         Příklady: Hospoda U Chvojena (místní oblíbená, 10 min pěšky), Tajný park nad řekou (nikdo ho nezná), Ranní trh v úterý…
       </div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;padding:0 4px">
-        Chcete hosta navést na přesné místo? Za název napište svislou čáru a odkaz z mapy, třeba: Karlův most (20 min) | https://maps.app.goo.gl/…
+        Chcete hosta navést na přesné místo? Přidejte místo a klepněte u něj na „📍 Vyznačit na mapě“. Dřívější zápis s odkazem za svislou čárou funguje dál.
       </div>
     `, ['hidden_gems'])}
 
@@ -1744,6 +1763,7 @@ function renderParking(items) {
         <div>${lab('Adresa (pro navigaci)')}${inp(i, 'address', 'např. Senovážné náměstí, České Budějovice', p.address||'')}</div>
         <div>${lab('Ostraha')}<select id="pk-security-${i}" onchange="markChanged()" style="${PK_IN}">${opts(PK_SEC, p.security)}</select></div>
       </div>
+      ${mapPickBox('pk', i, p.lat, p.lng)}
       <div style="margin-bottom:8px">${lab('Jak se tam dostat')}<textarea id="pk-directions-${i}" placeholder="např. Vjezd do garáže je z ulice Kněžská, zazvoňte u vrat na recepci." oninput="markChanged()" style="${PK_IN};resize:vertical;min-height:52px">${esc(p.directions||'')}</textarea></div>
       <div style="margin-bottom:8px">${lab('Cesta z parkoviště do hotelu (pěšky, s kufry)')}<textarea id="pk-walk_to_hotel-${i}" maxlength="500" placeholder="např. Z garáže výtahem do přízemí, vyjdete přímo u recepce. Bez schodů." oninput="markChanged()" style="${PK_IN};resize:vertical;min-height:52px">${esc(p.walk_to_hotel||'')}</textarea></div>
       <div style="margin-bottom:8px">${lab('Návod k parkovacímu automatu (Alex ho hostovi přeloží)')}<textarea id="pk-pay_machine-${i}" maxlength="700" placeholder="např. 1. Zadejte SPZ. 2. Zvolte dobu parkování. 3. Plaťte kartou nebo mincemi. 4. Lístek dejte za sklo." oninput="markChanged()" style="${PK_IN};resize:vertical;min-height:52px">${esc(p.pay_machine||'')}</textarea></div>
@@ -1766,6 +1786,7 @@ function getParkingItems() {
                 lpg: document.getElementById('pk-lpg-'+i).value, cng: document.getElementById('pk-cng-'+i).value,
                 reservation: document.getElementById('pk-reservation-'+i).checked, ev: document.getElementById('pk-ev-'+i).checked };
     PK_TEXT.concat(PK_DIMS).forEach(k => { p[k] = document.getElementById('pk-'+k+'-'+i).value.trim(); });
+    ['lat','lng'].forEach(k => { const el = document.getElementById('pk-'+k+'-'+i); p[k] = el && el.value ? el.value : null; });
     items.push(p);
   }
   return items;
@@ -1893,6 +1914,7 @@ function renderPartners(items) {
         <div>${lab('Adresa')}${inp(i, 'address', 'např. Lannova 12, České Budějovice', p.address||'')}</div>
         <div>${lab('Otevírací doba / sezóna')}${inp(i, 'hours', 'např. duben–říjen 9–19', p.hours||'')}</div>
       </div>
+      ${mapPickBox('pt', i, p.lat, p.lng)}
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
         <div>${lab('Telefon')}${inp(i, 'phone', 'např. +420 777 123 456', p.phone||'')}</div>
         <div>${lab('E-mail')}${inp(i, 'email', 'např. info@firma.cz', p.email||'')}</div>
@@ -1908,6 +1930,7 @@ function getPartnerItems() {
     const p = { consent: document.getElementById('pt-consent-'+i).checked,
                 source: document.getElementById('pt-source-'+i).value, consent_at: document.getElementById('pt-consent_at-'+i).value };
     PT_TEXT.forEach(k => { p[k] = document.getElementById('pt-'+k+'-'+i).value.trim(); });
+    ['lat','lng'].forEach(k => { const el = document.getElementById('pt-'+k+'-'+i); p[k] = el && el.value ? el.value : null; });
     items.push(p);
   }
   return items;
@@ -2085,9 +2108,9 @@ function clearMenuUrl(i) {
 // ── Tag input ─────────────────────────────────
 function tagsInput(key, items, placeholder) {
   const tagsHtml = items.map(t =>
-    `<span class="tag-item" data-val="${esc(t)}">${esc(t)}<button type="button" onclick="removeTag('${key}',this)">×</button></span>`
+    `<span class="tag-item" data-val="${esc(t)}">${tagInner(key, t)}</span>`
   ).join('');
-  return `<div class="tags-wrap" id="tags-${key}" onclick="document.getElementById('taginput-${key}').focus()">
+  return `<div class="tags-wrap${TAG_MAP_KEYS.includes(key) ? ' tags-list' : ''}" id="tags-${key}" onclick="document.getElementById('taginput-${key}').focus()">
     ${tagsHtml}
     <input class="tag-input" id="taginput-${key}" placeholder="${esc(placeholder)}" onkeydown="tagKeydown(event,'${key}')">
   </div>`;
@@ -2121,17 +2144,229 @@ function addTag(key, val) {
   const span = document.createElement('span');
   span.className = 'tag-item';
   span.dataset.val = val;
-  span.innerHTML = `${esc(val)}<button type="button" onclick="removeTag('${key}',this)">×</button>`;
+  span.innerHTML = tagInner(key, val);
   wrap.insertBefore(span, inp);
+  translateDom(span);
 }
 
 function removeTag(key, btn) {
-  btn.parentElement.remove();
+  btn.closest('.tag-item').remove();
   markChanged();
 }
 
 function getTagValues(key) {
   return [...document.querySelectorAll(`#tags-${key} .tag-item`)].map(t => t.dataset.val);
+}
+
+// ── Výběr místa na mapě (parkování, doporučené firmy, místa v okolí) ──────────────────
+// Připomínka z 17. 12. 2026 (Durek): hotel má místo vyznačit klepnutím do mapy, ne lovit odkaz.
+// Mapa je Leaflet + OpenStreetMap; knihovna se stáhne až po klepnutí na tlačítko (s kontrolou otisku).
+const MP_CSS = ['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css', 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='];
+const MP_JS = ['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='];
+let mpState = null, mpLoading = null;
+
+function mpValid(lat, lng) {
+  if (lat === '' || lng === '' || lat == null || lng == null) return false;
+  const a = Number(lat), b = Number(lng);
+  return isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && !(a === 0 && b === 0);
+}
+
+function mpLoad() {
+  if (window.L && window.L.map) return Promise.resolve();
+  if (mpLoading) return mpLoading;
+  mpLoading = new Promise((res, rej) => {
+    const c = document.createElement('link');
+    c.rel = 'stylesheet'; c.href = MP_CSS[0]; c.integrity = MP_CSS[1]; c.crossOrigin = 'anonymous';
+    document.head.appendChild(c);
+    const s = document.createElement('script');
+    s.src = MP_JS[0]; s.integrity = MP_JS[1]; s.crossOrigin = 'anonymous';
+    s.onload = () => res();
+    s.onerror = () => { mpLoading = null; s.remove(); rej(new Error('map')); };
+    document.head.appendChild(s);
+  });
+  return mpLoading;
+}
+
+async function mpGeocode(q) {
+  q = String(q || '').trim();
+  if (q.length < 3) return null;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q),
+      {headers: {'Accept-Language': portalLang === 'en' ? 'en' : 'cs'}});
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (j && j[0] && mpValid(j[0].lat, j[0].lon)) return [Number(j[0].lat), Number(j[0].lon)];
+  } catch (e) {}
+  return null;
+}
+
+function mpInfo(t) { const el = document.getElementById('mp-info'); if (el) el.textContent = t; }
+
+function mpShow() {
+  const s = mpState; if (!s || s.lat == null) return;
+  mpInfo(tr('Vybraný bod:') + ' ' + Number(s.lat).toFixed(5) + ', ' + Number(s.lng).toFixed(5) + ' · ' + tr('Špendlík můžete přetáhnout.'));
+}
+
+function mpSet(lat, lng) {
+  const s = mpState; if (!s || !s.map) return;
+  s.lat = lat; s.lng = lng;
+  if (!s.marker) {
+    const icon = L.divIcon({className: '', iconSize: [34, 34], iconAnchor: [17, 33],
+      html: '<div style="font-size:34px;line-height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))">📍</div>'});
+    s.marker = L.marker([lat, lng], {draggable: true, icon: icon, keyboard: false}).addTo(s.map);
+    s.marker.on('dragend', () => { const p = s.marker.getLatLng(); s.lat = p.lat; s.lng = p.lng; mpShow(); });
+  } else {
+    s.marker.setLatLng([lat, lng]);
+  }
+  mpShow();
+}
+
+async function mpSearch() {
+  const s = mpState; if (!s || !s.map) return;
+  const q = (document.getElementById('mp-q') || {}).value || '';
+  mpInfo(tr('Hledám…'));
+  const c = await mpGeocode(q);
+  if (mpState !== s) return;
+  if (!c) { mpInfo(tr('Adresu se nepodařilo najít. Zkuste ji upřesnit, nebo místo najděte v mapě ručně.')); return; }
+  s.map.setView(c, 17);
+  mpSet(c[0], c[1]);
+}
+
+function mpConfirm() {
+  const s = mpState; if (!s) return;
+  if (s.lat == null) { mpInfo(tr('Nejdřív klepněte do mapy na místo, které chcete vyznačit.')); return; }
+  const p = L.latLng(s.lat, s.lng).wrap();
+  const o = s.o;
+  closeMapPicker();
+  o.onPick(p.lat.toFixed(6), p.lng.toFixed(6));
+}
+
+function mpRemove() {
+  const s = mpState; if (!s) return;
+  const o = s.o;
+  closeMapPicker();
+  if (o.onClear) o.onClear();
+}
+
+function closeMapPicker() {
+  const s = mpState; mpState = null;
+  if (s && s.map) { try { s.map.remove(); } catch (e) {} }
+  const ov = document.getElementById('mp-overlay'); if (ov) ov.remove();
+  document.removeEventListener('keydown', mpKey);
+}
+
+function mpKey(e) { if (e.key === 'Escape') closeMapPicker(); }
+
+// o = {title, query, lat, lng, onPick(lat, lng), onClear()}
+async function openMapPicker(o) {
+  closeMapPicker();
+  const had = mpValid(o.lat, o.lng);
+  const ov = document.createElement('div');
+  ov.id = 'mp-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px';
+  const b2 = 'font-size:12px;padding:8px 14px';
+  ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:var(--card);border:1px solid var(--border);border-radius:14px;width:min(780px,100%);max-height:96vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.6)">
+    <div style="padding:14px 16px 8px">
+      <div style="font-size:15px;font-weight:700;color:var(--text)">📍 <span>Vyznačit místo na mapě</span>${o.title ? ' · ' + esc(o.title) : ''}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">Klepněte do mapy přesně tam, kam má host dojet nebo dojít (vjezd, vchod). Špendlík můžete i přetáhnout.</div>
+    </div>
+    <div style="display:flex;gap:8px;padding:0 16px 10px">
+      <input id="mp-q" type="text" value="${esc(o.query || '')}" placeholder="${esc(tr('Hledat adresu nebo místo'))}" style="${PK_IN}" onkeydown="if(event.key==='Enter'){event.preventDefault();mpSearch()}"/>
+      <button type="button" class="btn btn-secondary" onclick="mpSearch()" style="${b2}">🔍 <span>Najít</span></button>
+    </div>
+    <div id="mp-map" style="height:min(54vh,440px);min-height:240px;background:var(--surface2)"></div>
+    <div id="mp-info" style="font-size:12px;color:var(--muted);padding:8px 16px 0;min-height:18px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px 14px">
+      ${had ? `<button type="button" class="btn btn-secondary" onclick="mpRemove()" style="${b2};margin-right:auto"><span>Odebrat bod</span></button>` : ''}
+      <button type="button" class="btn btn-secondary" onclick="closeMapPicker()" style="${b2}"><span>Zrušit</span></button>
+      <button type="button" class="btn btn-primary" onclick="mpConfirm()" style="${b2}"><span>Použít toto místo</span></button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  translateDom(ov);
+  document.addEventListener('keydown', mpKey);
+  const s = mpState = {o: o, map: null, marker: null, lat: null, lng: null};
+  mpInfo(tr('Načítám mapu…'));
+  try { await mpLoad(); }
+  catch (e) { if (mpState === s) mpInfo(tr('Mapu se nepodařilo načíst. Zkuste to prosím znovu.')); return; }
+  if (mpState !== s) return;
+  let center = had ? [Number(o.lat), Number(o.lng)] : null, zoom = 17, found = false;
+  if (!center) { center = await mpGeocode(o.query); found = !!center; }
+  if (!center) { center = await mpGeocode(hotelData && hotelData.address); zoom = 15; }
+  if (!center) { center = [49.8, 15.5]; zoom = 7; }
+  if (mpState !== s) return;
+  s.map = L.map('mp-map').setView(center, zoom);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(s.map);
+  s.map.on('click', e => mpSet(e.latlng.lat, e.latlng.lng));
+  if (had) { mpSet(center[0], center[1]); }
+  else if (found) { mpSet(center[0], center[1]); mpInfo(tr('Špendlík je na nalezené adrese. Posuňte ho na přesné místo a potvrďte.')); }
+  else { mpInfo(tr('Adresu jsme nenašli. Najděte místo v mapě a klepněte na něj.')); }
+  setTimeout(() => { if (mpState === s) s.map.invalidateSize(); }, 60);
+}
+
+// Řádek „Vyznačit místo na mapě" v kartě parkování (pre = 'pk') nebo doporučené firmy (pre = 'pt').
+function mapPickRow(pre, i, lat, lng) {
+  const has = mpValid(lat, lng);
+  const b = 'font-size:12px;padding:7px 12px;white-space:nowrap';
+  return `<input type="hidden" id="${pre}-lat-${i}" value="${has ? esc(lat) : ''}"/><input type="hidden" id="${pre}-lng-${i}" value="${has ? esc(lng) : ''}"/>
+      <button type="button" class="btn btn-secondary" onclick="mapPickOpen('${pre}',${i})" style="${b}">📍 <span>${has ? 'Změnit místo na mapě' : 'Vyznačit místo na mapě'}</span></button>
+      ${has ? `<span style="font-size:11.5px;color:var(--success);font-weight:600">✓ <span>Místo je vyznačené na mapě</span></span>
+      <button type="button" onclick="mapPickSet('${pre}',${i},'','')" style="background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:11.5px;padding:0"><span>Odebrat bod</span></button>`
+            : `<span style="font-size:11.5px;color:var(--muted)">Host pak dostane navigaci přesně na tento bod.</span>`}`;
+}
+
+function mapPickBox(pre, i, lat, lng) {
+  return `<div id="${pre}-map-${i}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${mapPickRow(pre, i, lat, lng)}</div>`;
+}
+
+function mapPickSet(pre, i, lat, lng) {
+  const box = document.getElementById(pre + '-map-' + i); if (!box) return;
+  box.innerHTML = mapPickRow(pre, i, lat, lng);
+  translateDom(box);
+  markChanged();
+}
+
+function mapPickOpen(pre, i) {
+  const v = k => { const el = document.getElementById(pre + '-' + k + '-' + i); return el ? String(el.value || '').trim() : ''; };
+  openMapPicker({title: v('name'), query: v('address') || mpWithCity(v('name')), lat: v('lat'), lng: v('lng'),
+    onPick: (lat, lng) => mapPickSet(pre, i, lat, lng), onClear: () => mapPickSet(pre, i, '', '')});
+}
+
+// Název místa doplněný o město hotelu – ať hledání nenajde stejnojmenné místo jinde.
+function mpWithCity(name) {
+  name = String(name || '').replace(/\(.*?\)/g, '').trim();
+  const city = hotelData && hotelData.address ? String(hotelData.address).split(',').slice(-1)[0].trim() : '';
+  return name && city ? name + ', ' + city : name;
+}
+
+// Místa v okolí a skryté tipy: štítek nese „Název | šířka,délka" (bod z mapy) nebo „Název | https://…" (starší odkaz).
+const TAG_MAP_KEYS = ['nearby_places', 'hidden_gems'];
+function tagParse(val) {
+  const s = String(val || '').trim();
+  let m = s.match(/^(.*?)\s*\|\s*(-?\d{1,2}(?:\.\d{1,8})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,8})?)\s*$/);
+  if (m && m[1].trim() && mpValid(m[2], m[3])) return {name: m[1].trim(), url: '', lat: m[2], lng: m[3]};
+  m = s.match(/^(.*?)\s*\|\s*(https:\/\/[^\s"'<>|]+)\s*$/);
+  if (m && m[1].trim()) return {name: m[1].trim(), url: m[2], lat: '', lng: ''};
+  return {name: s, url: '', lat: '', lng: ''};
+}
+
+function tagInner(key, val) {
+  const x = `<button type="button" title="${esc(tr('Odebrat'))}" onclick="removeTag('${key}',this)">×</button>`;
+  if (!TAG_MAP_KEYS.includes(key)) return esc(val) + x;
+  const p = tagParse(val);
+  const state = p.lat ? `<span style="font-size:11px;color:var(--success);font-weight:600;white-space:nowrap">✓ <span>na mapě</span></span>`
+              : p.url ? `<span style="font-size:11px;color:var(--muted);white-space:nowrap">🔗 <span>odkaz na mapu</span></span>` : '';
+  return `<span style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">${esc(p.name)}</span>${state}
+    <button type="button" class="tag-map" onclick="event.stopPropagation();tagMapPick('${key}',this)">📍 <span>${p.lat ? 'Změnit' : 'Vyznačit na mapě'}</span></button>${x}`;
+}
+
+function tagMapPick(key, btn) {
+  const span = btn.closest('.tag-item'); if (!span) return;
+  const p = tagParse(span.dataset.val);
+  const put = val => { span.dataset.val = val; span.innerHTML = tagInner(key, val); translateDom(span); markChanged(); };
+  openMapPicker({title: p.name, query: mpWithCity(p.name), lat: p.lat, lng: p.lng,
+    onPick: (lat, lng) => put(p.name + ' | ' + lat + ',' + lng), onClear: () => put(p.name)});
 }
 
 // ── Změny + AUTO-SAVE ─────────────────────────
