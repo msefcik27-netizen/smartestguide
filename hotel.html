@@ -3546,7 +3546,7 @@ function renderOnboarding(){
     </div>`;
   }).join('');
   el.innerHTML=`
-    <div style="background:linear-gradient(135deg,#1a1a1a,#2a2a2a);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px">
+    <div style="background:linear-gradient(135deg,#0e7c72,#13606e);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <div>
           <div style="font-size:16px;font-weight:800">🚀 Průvodce spuštěním <span style="font-size:12px;font-weight:600;opacity:.7">· krok ${idx+1}/${OB_STAGES.length}: ${stage.title}</span></div>
@@ -3555,7 +3555,7 @@ function renderOnboarding(){
         <button onclick="dismissOnboarding()" style="background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer">Skrýt</button>
       </div>
       <div style="display:flex;gap:6px;margin-top:14px">${stepsBar}</div>
-      <div style="font-size:12px;margin-top:8px">Tento krok: <strong style="color:#ff8a3d">${stagePct}%</strong> · celkově Alex připraven na <strong style="color:#ff8a3d">${pctAll}%</strong> (${filledAll}/${all.length})</div>
+      <div style="font-size:12px;margin-top:8px">Tento krok: <strong style="color:#fff">${stagePct}%</strong> · celkově Alex připraven na <strong style="color:#fff">${pctAll}%</strong> (${filledAll}/${all.length})</div>
       <div style="background:#fff;color:#1a1a1a;border-radius:10px;padding:4px 16px 12px;margin-top:14px">${rowsHtml}</div>
     </div>`;
   translateDom(el);

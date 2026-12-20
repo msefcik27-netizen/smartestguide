@@ -2850,5 +2850,55 @@ loadHotel();
   <button class="pwa-btn-dismiss" onclick="dismissPwaBanner()">✕</button>
 </div>
 
+<!-- Klepnutí na telefonní číslo od Alex: nabídka Zavolat / WhatsApp / Uložit / Kopírovat
+     (podnět Martin 20. 12.: přes WhatsApp host volá přes data nebo Wi-Fi, ne přes operátora). -->
+<div id="tel-sheet" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center" onclick="if(event.target===this)telSheetClose()">
+  <div style="background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:18px 18px 0 0;width:100%;max-width:480px;padding:18px 16px calc(18px + env(safe-area-inset-bottom))">
+    <div id="tel-sheet-num" style="font:700 17px var(--font-head);text-align:center;margin-bottom:14px"></div>
+    <div id="tel-sheet-btns" style="display:grid;gap:8px"></div>
+  </div>
+</div>
+<script>
+const TEL_TXT={
+  cs:{call:'📞 Zavolat',wa:'💬 Napsat nebo zavolat přes WhatsApp',save:'👤 Uložit do kontaktů',copy:'📋 Kopírovat číslo',copied:'Číslo zkopírováno',close:'Zavřít',rec:'recepce'},
+  sk:{call:'📞 Zavolať',wa:'💬 Napísať alebo zavolať cez WhatsApp',save:'👤 Uložiť do kontaktov',copy:'📋 Kopírovať číslo',copied:'Číslo skopírované',close:'Zavrieť',rec:'recepcia'},
+  en:{call:'📞 Call',wa:'💬 Message or call via WhatsApp',save:'👤 Save to contacts',copy:'📋 Copy number',copied:'Number copied',close:'Close',rec:'reception'},
+  de:{call:'📞 Anrufen',wa:'💬 Über WhatsApp schreiben oder anrufen',save:'👤 In Kontakte speichern',copy:'📋 Nummer kopieren',copied:'Nummer kopiert',close:'Schließen',rec:'Rezeption'}
+};
+function telT(k){ const L=TEL_TXT[(typeof guestLang!=='undefined'&&guestLang)]||TEL_TXT.en; return L[k]; }
+function telSheetClose(){ document.getElementById('tel-sheet').style.display='none'; }
+function telBtn(label, fn){
+  const b=document.createElement('button'); b.type='button'; b.textContent=label;
+  b.style.cssText='font:600 15px var(--font-body);padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer;text-align:left';
+  b.onclick=fn; return b;
+}
+function telSheetOpen(href, shown){
+  const num=href.replace(/^tel:/,''), digits=num.replace(/\D/g,'');
+  document.getElementById('tel-sheet-num').textContent=shown||num;
+  const box=document.getElementById('tel-sheet-btns'); box.innerHTML='';
+  box.appendChild(telBtn(telT('call'), ()=>{ telSheetClose(); location.href=href; }));
+  // WhatsApp potřebuje číslo s předvolbou; bez ní tlačítko nenabízíme.
+  if(num.startsWith('+')) box.appendChild(telBtn(telT('wa'), ()=>{ telSheetClose(); window.open('https://wa.me/'+digits,'_blank'); }));
+  box.appendChild(telBtn(telT('save'), ()=>{
+    const name=((typeof hotelData!=='undefined'&&hotelData&&hotelData.name)||'Hotel')+' – '+telT('rec');
+    const vcf='BEGIN:VCARD\r\nVERSION:3.0\r\nFN:'+name.replace(/[\r\n,;]/g,' ')+'\r\nTEL;TYPE=WORK,VOICE:'+num+'\r\nEND:VCARD\r\n';
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([vcf],{type:'text/vcard'}));
+    a.download=name.replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'_')+'.vcf';
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); telSheetClose();
+  }));
+  box.appendChild(telBtn(telT('copy'), ()=>{
+    const done=()=>{ const n=document.getElementById('tel-sheet-num'); n.textContent='✓ '+telT('copied'); setTimeout(telSheetClose,900); };
+    if(navigator.clipboard) navigator.clipboard.writeText(num).then(done, done); else done();
+  }));
+  const c=telBtn(telT('close'), telSheetClose); c.style.textAlign='center'; c.style.background='transparent'; box.appendChild(c);
+  document.getElementById('tel-sheet').style.display='flex';
+}
+document.addEventListener('click', e=>{
+  const a=e.target.closest && e.target.closest('a[href^="tel:"]');
+  if(!a) return;
+  e.preventDefault(); telSheetOpen(a.getAttribute('href'), a.textContent.trim());
+}, true);
+</script>
+
 </body>
 </html>
