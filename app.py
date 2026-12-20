@@ -732,7 +732,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.54"
+APP_VERSION = "0.5.55"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -7579,7 +7579,9 @@ _SERVICE_SYNONYMS = {
 _ORDER_WORDS_RE = re.compile(r"(\b(book|order|add|reserve|get|want|wish|would like|'d like|i'd|could i|can i|may i|is it possible|"
                              r"give me|bring|please|objedn|chci|chtěl|chtela|chtěla|prosím|prosim|dejte|přidej|pridej|dám si|dam si|"
                              r"bestell|möchte|mochte|hätte gern|bitte|je voudrais|quiero|vorrei|per favore)\b)", re.I)
-_DAY_TODAY_RE = re.compile(r"\b(today|dnes|dneska|heute|aujourd|hoy|oggi|dzisiaj|ma\b|vandaag)", re.I)
+# „dnešní noc" (š!) a „tonight" dřív nesedělo → karta parkování na dnešek se nastavila na zítřek (20. 12. 2026)
+_DAY_TODAY_RE = re.compile(r"\b(today|tonight|this evening|dne[sš]|heute|aujourd|ce soir|hoy|esta noche|oggi|stasera|stanotte|"
+                           r"dzisiaj|dzi[sś]|ma\b|vandaag|vanavond|vannacht)", re.I)
 _DAY_TOMORROW_RE = re.compile(r"\b(tomorrow|zítra|zitra|morgen|demain|mañana|manana|domani|jutro|holnap)", re.I)
 # Zrušení objednané služby (uživatel 11. 10. 2026: „jak ji mohu jako host zrušit?")
 _CANCEL_INTENT_RE = re.compile(r"\b(cancel|zru[šs]|storn|odhl[áa]s|odvol|nechci u[žz]|u[žz] nechci|annul|stornier|abbestell|cancelar|anular|"
