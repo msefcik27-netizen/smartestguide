@@ -1641,6 +1641,7 @@ function showOrderCards(actions){
     d.innerHTML=`<div class="msg-av" style="background:linear-gradient(90deg,#00d4aa 0%,#00d4aa 60%,#FF6B00 100%);color:#fff;font-weight:800">✦</div>
       <div class="msg-body"><div class="msg-bubble" style="min-width:250px;max-width:340px">
         <div id="otitle-${a.id}" style="font-weight:700;font-size:14px;margin-bottom:6px">${isCancel?'🗑':isExt?'🛏':'🛎'} ${escapeHtmlOrder(title)}</div>
+        ${a.place&&a.place!==a.title?`<div style="font-size:13px;font-weight:600;color:var(--accent);margin:-2px 0 6px">📍 ${escapeHtmlOrder(a.place)}</div>`:''}
         ${isItem?'':`<div id="osub-${a.id}" style="font-size:12.5px;color:var(--muted);margin-bottom:4px">${subtitle}</div>`}
         ${roomRow}${dateRow}${persons}${nights}${noteRow}
         ${price?`<div id="oprice-${a.id}" style="font-size:16px;font-weight:800;margin:8px 0 10px">${escapeHtmlOrder(price)}</div>`:''}

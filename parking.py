@@ -145,7 +145,7 @@ RULES = """VEJDE SE AUTO HOSTA? (postup, když se host ptá, jestli se jeho auto
 3. ZNAČKA PRO VÝPOČET (POVINNÁ): jakmile znáš přesnou variantu auta a host chce vědět, jestli se vejde, začni odpověď PŘESNĚ značkou [[CAR:výška,šířka,délka|auto]] s rozměry auta v centimetrech, celými čísly, a za svislítkem značka, model, karoserie nebo varianta délky a rok, např. [[CAR:147,183,469|Škoda Octavia Combi 2021]]. Rozměr, který neznáš, napiš jako 0. Za značkou pokračuj normální odpovědí. Značku host neuvidí; hotelový systém podle ní rozměry přesně porovná s limity. Značku vynech jen tehdy, když se teprve doptáváš na variantu.
    V odpovědi pak ke každému posuzovanému rozměru napiš řádek „Výška: auto asi X cm, limit Y cm, rezerva R cm → vyhovuje / těsné / přesahuje“ (R = Y − X; záporná = přesahuje, 0 až 4 cm = těsné, 5 cm a víc = vyhovuje) a POD řádky verdikt: některý řádek „přesahuje“ → „NEVEJDE SE“ (který rozměr a o kolik); jinak některý „těsné“ → „TĚSNÉ“ (vejde se jen o pár centimetrů, ať host před vjezdem požádá recepci o ověření; NIKDY nepiš „VEJDE SE“); jinak → „VEJDE SE“ (podle rozměrů by se mělo vejít).
    Verdikt nesmí odporovat řádkům nad ním. Limit, který hotel neuvedl, neposuzuj a řekni, že ho neznáš: netvrď, že místo je „bez omezení“, pokud to hotel výslovně nenapsal. U výšky nikdy neriskuj.
-4. Rovnou nabídni další možnosti ze seznamu výše: kde to je, za kolik, jak daleko, jak se tam dostat a jestli je místo hlídané nebo pod kamerami. Když se auto nevejde, začni místem, kam se vejde. Nevymýšlej parkoviště, která v seznamu nejsou. Místo, do kterého se auto podle rozměrů nevejde, znovu jako možnost nenabízej.
+4. DALŠÍ MOŽNOSTI PARKOVÁNÍ: když se auto vejde (nebo je to těsné), jiná místa sama nevyjmenovávej a neříkej „kdyby se auto nevešlo“: výsledek už znáš. Je-li v seznamu víc míst, řekni jen jednou větou ve smyslu „Pokud chcete informaci i o jiné možnosti parkování, ráda vám ji řeknu.“ a popiš je, až o to host požádá (kde to je, za kolik, jak daleko, jak se tam dostat a jestli je místo hlídané nebo pod kamerami). Když se auto NEVEJDE, řekni rovnou místo ze seznamu, kam se vejde. Nevymýšlej parkoviště, která v seznamu nejsou. Místo, do kterého se auto podle rozměrů nevejde, znovu jako možnost nenabízej.
 5. Nic negarantuj: poslední slovo má recepce nebo obsluha garáže. Neříkej „určitě“ ani „bez problému“; řekni „podle rozměrů by se mělo vejít“. Ceny, vzdálenosti, cesty a ostrahu uváděj jen podle seznamu.
 
 LPG / CNG, CESTA Z PARKOVIŠTĚ A PARKOVACÍ AUTOMAT
@@ -179,21 +179,31 @@ def has_limits(hotel: dict) -> bool:
 
 
 # Připomínka z 29. 11. 2026: host má nejdřív ověřit, že se do garáže vejde, a teprve potom objednávat.
-ORDER_NOTE = ("PŘED OBJEDNÁNÍM PARKOVÁNÍ (POVINNÉ, kdykoli hostovi nabízíš tlačítko objednávky parkování): parkovací místa "
-              "hotelu mají omezené rozměry vozu. Dřív než zmíníš tlačítko, hosta krátce a výslovně upozorni, ať si NEJDŘÍV "
-              "zkontroluje, jestli se jeho auto vejde: uveď maximální rozměry ze seznamu míst k parkování a nabídni, že to "
-              "ověříš, když napíše značku a model auta. TEPRVE POTOM ať parkování objedná. Dodej jednou větou, že kdyby se "
-              "auto nevešlo, poradíš mu nejbližší jiné místo k zaparkování. Toto upozornění vynech jen tehdy, když už jsi "
-              "v této konverzaci hostovi potvrdila, že se jeho auto vejde. "
-              "STÁLÁ PODOBA ODPOVĚDI (ať host dostane pokaždé totéž): 1) kde se parkuje a cena, 2) maximální rozměry "
-              "vozu, 3) jestli tam smějí auta na LPG a CNG (POVINNÉ VŽDY, když to hotel u místa uvedl: řekni přesně "
-              "podle seznamu, že smějí, nebo nesmějí; když to hotel neuvedl, tento bod vynech), 4) nabídka, že ověříš, "
-              "jestli se auto vejde, 5) věta o nejbližším jiném místě k zaparkování (POVINNÁ, nevynechávej ji), "
-              "6) jak parkování objednat: řekni výslovně, KTERÉ parkování se tlačítkem objednává, názvem místa "
-              "(např. „Parkování v garáži hotelu objednáte tlačítkem pod touto zprávou“), aby si ho host nespletl "
-              "s jiným místem, o kterém mluvíš. Nic dalšího nepřidávej: o cestě z parkoviště ani o parkovacím "
-              "automatu mluv jen tehdy, když se na to host zeptá. Cenu řekni jen jako částku za vůz a noc "
-              "a s ničím ji neporovnávej.")
+# 19. 12. 2026 (Durek): rozměry u nabídky neopakovat (jen na přání hosta) a místo věty „kdyby se auto
+# nevešlo“ nabídnout informaci o jiné možnosti parkování; tu jen tehdy, když hotel jiné místo má.
+def _order_note(more_places: bool) -> str:
+    other = ("5) věta ve smyslu „Pokud chcete informaci i o jiné možnosti parkování, ráda vám ji řeknu.“ "
+             "(POVINNÁ, nevynechávej ji; jiná místa sama nevyjmenovávej a neříkej „kdyby se auto nevešlo“), "
+             if more_places else "")
+    return ("PŘED OBJEDNÁNÍM PARKOVÁNÍ (POVINNÉ, kdykoli hostovi nabízíš tlačítko objednávky parkování): parkovací místa "
+            "hotelu mají omezené rozměry vozu. Dřív než zmíníš tlačítko, hosta krátce a výslovně upozorni, ať si NEJDŘÍV "
+            "zkontroluje, jestli se jeho auto vejde: řekni, že místo má omezené rozměry vozu, a nabídni, že to "
+            "ověříš, když napíše značku, model a rok výroby auta. TEPRVE POTOM ať parkování objedná. Konkrétní "
+            "rozměry v centimetrech NEVYPISUJ: řekni je jen tehdy, když se na ně host výslovně zeptá. "
+            "Když už jsi v této konverzaci (nebo právě v této odpovědi) hostovi potvrdila, že se jeho auto vejde, "
+            "upozornění i nabídku ověření VYNECH a rozměry neopakuj. "
+            "STÁLÁ PODOBA ODPOVĚDI (ať host dostane pokaždé totéž): 1) kde se parkuje a cena, 2) upozornění na "
+            "omezené rozměry vozu (bez čísel), 3) jestli tam smějí auta na LPG a CNG (POVINNÉ VŽDY, když to hotel "
+            "u místa uvedl: řekni přesně podle seznamu, že smějí, nebo nesmějí; když to hotel neuvedl, tento bod "
+            "vynech), 4) nabídka, že ověříš, jestli se auto vejde, " + other +
+            "6) jak parkování objednat: řekni výslovně, KTERÉ parkování se tlačítkem objednává, názvem místa "
+            "(např. „Parkování v garáži hotelu objednáte tlačítkem pod touto zprávou“), aby si ho host nespletl "
+            "s jiným místem, o kterém mluvíš. Nic dalšího nepřidávej: o cestě z parkoviště ani o parkovacím "
+            "automatu mluv jen tehdy, když se na to host zeptá. Cenu řekni jen jako částku za vůz a noc "
+            "a s ničím ji neporovnávej.")
+
+
+ORDER_NOTE = _order_note(True)
 
 
 # Pojistka k pokynu výše: věta o LPG a CNG má u nabídky parkování zaznít POKAŽDÉ (Durek 29. 11. 2026,
@@ -214,7 +224,33 @@ def fuel_missing(hotel: dict, reply) -> bool:
 
 def order_note(hotel: dict) -> str:
     """Pokyn pro Alex ke kartě objednávky parkování; prázdný, když hotel žádné limity neuvedl."""
-    return ORDER_NOTE if has_limits(hotel) else ""
+    return _order_note(len(places(hotel)) > 1) if has_limits(hotel) else ""
+
+
+def order_place(hotel: dict, item_name="", price=None) -> str:
+    """Ke kterému místu patří položka „Parkování“ na kartě objednávky? → název místa, nebo "".
+    (Durek 19. 12. 2026: na kartě bylo jen „Parkování“ a host si ho mohl splést s parkováním venku.)
+    Jen při jednoznačné shodě: jediné místo, jinak jediné místo se stejnou cenou, jinak jediná garáž
+    u položky, která má garáž v názvu. Při pochybnosti nic, ať karta neukáže špatné místo."""
+    rows = places(hotel)
+    name = lambda p: _clean(p.get("name"), _TEXT_LIMITS["name"])
+    if len(rows) == 1:
+        return name(rows[0])
+    try:
+        num = float(price)
+    except (TypeError, ValueError):
+        num = None
+    if num:
+        same = [p for p in rows
+                if any(abs(float(x.replace(",", ".")) - num) < 0.005
+                       for x in re.findall(r"\d+(?:[.,]\d+)?", str(p.get("price") or "")))]
+        if len(same) == 1:
+            return name(same[0])
+    if re.search(r"gar[aá][zž]|garage", str(item_name or ""), re.I):
+        garages = [p for p in rows if p.get("type") == "garage"]
+        if len(garages) == 1:
+            return name(garages[0])
+    return ""
 
 
 def prompt_block(hotel: dict) -> str:
@@ -317,12 +353,27 @@ def verdict_block(hotel: dict, car, db_label: str = "") -> str:
         if f["unknown"]:
             line += f" (neposouzeno: {', '.join(f['unknown'])})"
         out.append(line + ".")
-    out.append("Odpověz hostovi v jeho jazyce: rozměry auta uveď jako přibližné podle údajů výrobce, napiš řádky porovnání "
-               "a pod ně verdikt přesně podle výše (slova VEJDE SE / TĚSNÉ / NEVEJDE SE přelož do jazyka hosta). "
-               "U verdiktu TĚSNÉ nikde nepiš, že se auto vejde: řekni, že to vychází jen o pár centimetrů, a ať host před "
-               "vjezdem požádá recepci o ověření. Místo s verdiktem NEVEJDE SE jako možnost nenabízej. "
-               "Značku [[CAR…]] už do odpovědi nepiš.")
+    out.append(REPLY_STYLE)
     return "\n".join(out)
+
+
+# Připomínka z 19. 12. 2026 (Durek): po „vejde se“ Alex vypisovala a porovnávala všechny rozměry a u ceny
+# je opakovala. Odpověď má být krátká: verdikt, výhrada recepce, nabídka rozměrů. Čísla až na přání hosta.
+REPLY_STYLE = (
+    "JAK ODPOVĚDĚT HOSTOVI (má přednost před bodem 3 postupu „VEJDE SE AUTO HOSTA?“; odpověz v jazyce hosta, "
+    "slova VEJDE SE / TĚSNÉ / NEVEJDE SE do něj přelož):\n"
+    "- KRÁTCE: řekni verdikt pro místo, na které se host ptá, jednou větou (např. „Vaše Škoda Octavia Combi 2021 "
+    "by se do garáže hotelu podle rozměrů měla vejít.“) a dodej, že poslední slovo má recepce nebo obsluha garáže.\n"
+    "- Rozměry auta, limity ani řádky porovnání NEVYPISUJ a neopakuj je ani u ceny. Místo toho se zeptej jednou "
+    "větou ve smyslu „Chcete znát rozměry konkrétně?“. Řádky porovnání z výsledku výše (rozměry auta jako přibližné "
+    "podle údajů výrobce) napiš JEN tehdy, když si o rozměry host ve své poslední zprávě výslovně řekl.\n"
+    "- Verdikt TĚSNÉ: nikde nepiš, že se auto vejde. Řekni, který rozměr vychází jen o pár centimetrů (ten jeden "
+    "údaj uveď), a ať host před vjezdem požádá recepci o ověření.\n"
+    "- Verdikt NEVEJDE SE: řekni, který rozměr přesahuje a o kolik centimetrů, a rovnou uveď místo ze seznamu, "
+    "kam se auto vejde (název, cena, vzdálenost). Místo s verdiktem NEVEJDE SE jako možnost nenabízej.\n"
+    "- Když se auto vejde nebo je to těsné: jiná místa nevyjmenovávej a neříkej „kdyby se auto nevešlo“. Je-li "
+    "v seznamu víc míst, řekni jen „Pokud chcete informaci i o jiné možnosti parkování, ráda vám ji řeknu.“\n"
+    "- Značku [[CAR…]] už do odpovědi nepiš.")
 
 
 # Značku model často vynechá (test na stagingu 22. 11. 2026: odpověď bez značky, verdikt zůstal špatně).

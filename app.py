@@ -732,7 +732,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.53"
+APP_VERSION = "0.5.54"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -7880,6 +7880,9 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
                    "can_count": q["can_count"], "can_nights": q["can_nights"], "qty_label": q["qty_label"], "time_hint": q["time_hint"],
                    "detail": f"1× · {day}", "need_room": need_room}
             act["id"] = _sign_proposal({**act, "hid": hid, "reservation_id": "", "room": room})
+            if _is_parking:
+                # název místa pod titulkem karty (jen k zobrazení, není součástí podepsané nabídky)
+                act["place"] = parking.order_place(h, it.get("name"), it.get("price"))
             actions.append(act)
             lines.append(f"- {it['name']}: PLATNÁ CENA {price_txt} (tuto cenu řekni hostovi; pokud profil hotelu uvádí u této "
                          f"položky jinou částku, je zastaralá a NESMÍŠ ji použít), den {pms_layer.date_wd(day)} — potvrzením odejde požadavek recepci, "
@@ -8000,6 +8003,8 @@ async def _build_order_proposals(h: dict, hid: str, stay, message: str, settings
                    "unit_price": float(unit), "days": len(dates), "can_count": per_person, "max_count": max_count,
                    "detail": f"{count}× · {', '.join(dates)}"}
             act["id"] = _sign_proposal({**act, "hid": hid, "reservation_id": rid, "room": getattr(stay, "room", "")})
+            if _is_parking_item(o.get("name")):
+                act["place"] = parking.order_place(h, o.get("name"), unit)
             actions.append(act)
             _meal = any(w in (o.get("name") or "").lower() for w in _MEAL_WORDS)
             _unit_lbl = ("per person per day" if (per_person and _meal) else "per person per night" if per_person else

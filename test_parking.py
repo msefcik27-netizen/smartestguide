@@ -6,7 +6,30 @@ def test_order_note_jen_s_limity():
     assert pk.order_note({}) == ""
     assert pk.order_note({"parking_places": [{"name": "Dvůr"}]}) == ""
     note = pk.order_note({"parking_places": [{"name": "Garáž", "max_height_cm": 200}]})
-    assert "NEJDŘÍV" in note and "nejbližší" in note
+    assert "NEJDŘÍV" in note and "bez čísel" in note
+    assert "jiné možnosti parkování" not in note      # jediné místo: není co nabízet
+    two = pk.order_note({"parking_places": [{"name": "Garáž", "max_height_cm": 200}, {"name": "Dvůr"}]})
+    assert "jiné možnosti parkování" in two
+
+
+def test_verdikt_konci_strucnym_stylem():
+    """Durek 19. 12. 2026: po verdiktu rozměry nevypisovat, jen nabídnout."""
+    h = {"parking_places": [{"name": "Garáž", "max_height_cm": 200}]}
+    blk = pk.verdict_block(h, (150, 180, 450))
+    assert blk.rstrip().endswith(pk.REPLY_STYLE.rstrip())
+    assert "Chcete znát rozměry konkrétně?" in pk.REPLY_STYLE
+
+
+def test_order_place_jen_jednoznacne():
+    one = {"parking_places": [{"name": "Hotelová garáž", "type": "garage", "price": "450 Kč / noc"}]}
+    assert pk.order_place(one, "Parkování", 450) == "Hotelová garáž"
+    two = {"parking_places": [{"name": "Hotelová garáž", "type": "garage", "price": "450 Kč / noc"},
+                              {"name": "Parkoviště na náměstí", "type": "lot", "price": "200 Kč / den"}]}
+    assert pk.order_place(two, "Parkování", 450) == "Hotelová garáž"
+    assert pk.order_place(two, "Parkování", 200) == "Parkoviště na náměstí"
+    assert pk.order_place(two, "Parkování", 300) == ""          # nejasné = raději nic
+    assert pk.order_place(two, "Garáž", None) == "Hotelová garáž"
+    assert pk.order_place({}, "Parkování", 450) == ""
 
 
 def test_to_cm_units():

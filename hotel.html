@@ -655,8 +655,10 @@ const EN_MAP = {
   "Víc hodnoty pro hosty. Vyplňte pole a další krok se odemkne sám.":"More value for guests. Fill in the fields and the next step unlocks automatically.",
   "Váš trumf oproti generickým chatbotům. Vyplňte pole a další krok se odemkne sám.":"Your edge over generic chatbots. Fill in the fields and the next step unlocks automatically.",
   "Skrýt":"Hide","Tento krok:":"This step:","· celkově Alex připraven na":"· overall Alex is ready at",
-  "🎉 Hotovo! Alex je plně připraven":"🎉 Done! Alex is fully ready",
-  "Vyplnil jste všechna doporučená pole. Alex teď hostům odpoví na to nejdůležitější.":"You’ve filled in all recommended fields. Alex can now answer what matters most.",
+  "🎉 Základ je hotový, Alex je připravena":"🎉 The basics are done, Alex is ready",
+  "Vyplnili jste všechna doporučená pole, Alex teď hostům odpoví na to nejdůležitější.":"You’ve filled in all recommended fields, so Alex can now answer what matters most.",
+  "Doplňujte dál průběžně:":"Keep adding as you go:","čím víc toho o hotelu ví, tím lépe hostům poradí.":"the more Alex knows about the hotel, the better the advice for your guests.",
+  "Místo":"Place",
   "Snídaně (čas)":"Breakfast (time)","Adresa hotelu":"Hotel address","Telefon na recepci":"Reception phone",
   "Krátký popis hotelu":"Short hotel description","Wellness / Spa":"Wellness / spa","Restaurace (název)":"Restaurant (name)",
   "Večeře (čas)":"Dinner (time)","Zajímavá místa v okolí":"Interesting places nearby","Tipy od místních":"Tips from locals",
@@ -1032,7 +1034,7 @@ function renderPortal() {
         <p>Když se host zeptá, Alex se doptá na přesný model auta, porovná rozměry a rovnou nabídne i ostatní místa s cenou a cestou. Těsné případy pošle na recepci.</p>
       </div>
       <div id="pk-list">${renderParking(h.parking_places||[])}</div>
-      <button type="button" onclick="addParking()" class="btn btn-secondary" style="margin-top:4px;font-size:12px;padding:6px 14px">+ Přidat parkovací místo</button>
+      <button type="button" onclick="addParking()" class="btn btn-primary" style="margin-top:6px;font-size:14px;padding:11px 22px;border-radius:10px">+ Přidat parkovací místo</button>
     `)}
 
     ${renderSection('🏊', 'Služby hotelu & Wellness', 'Fitness, bazén, spa, doprava', `
@@ -1215,7 +1217,8 @@ let _sectionFields = {}; // uložíme fields pro každou sekci, scoring spočít
 // Jedna dlouhá stránka → 4 záložky: Přehled (statistiky, stav), Profil hotelu (sekce k vyplnění),
 // Alex & objednávky (Apaleo, objednávky, aktivní nabídka, vyzkoušet), Nasazení & účet (QR/tisk,
 // widget, předplatné, faktury, skupina). Obsah se nemění, jen se přepíná; Uložit změny zůstává.
-const PORTAL_TABS = [['prehled','📊 Přehled'],['analytika','📈 Analytika'],['profil','🏨 Profil hotelu'],['alex','✦ Alex & objednávky'],['znalosti','📚 Znalostní báze'],['personal','👥 Pro personál'],['ucet','🧾 Nasazení & účet']];
+// Pořadí podle Durka (19. 12. 2026). Výchozí záložka po otevření zůstává Přehled (currentPortalTab).
+const PORTAL_TABS = [['profil','🏨 Profil hotelu'],['alex','✦ Alex & objednávky'],['znalosti','📚 Znalostní báze'],['prehled','📊 Přehled'],['analytika','📈 Analytika'],['personal','👥 Pro personál'],['ucet','🧾 Nasazení & účet']];
 const PORTAL_TAB_OF = {            // sekce z renderSection podle (českého) titulu; ostatní = profil
   'Vyzkoušet Alexe':'alex', 'Aktivní nabídka pro hosty':'alex',
   'Alex na vašem webu':'ucet', 'Tiskové materiály':'prehled'   // tisk = první na Přehledu (uživatel 11. 10.)
@@ -1731,6 +1734,15 @@ const PK_SEC = [['','Ostraha: nevyplněno'],['guarded','Hlídané obsluhou'],['c
 const PK_TEXT = ['name','price','distance','hours','address','directions','note','walk_to_hotel','pay_machine'];
 const PK_FUEL = [['','nevyplněno'],['yes','Vjezd povolen'],['no','Vjezd zakázán']];
 const PK_DIMS = ['max_height_cm','max_width_cm','max_length_cm'];
+// Barva místa podle typu (Durek 19. 12. 2026: při rolování splývalo, kde končí garáž a začíná parkoviště)
+const PK_COLOR = {garage:'#3b82f6', lot:'#eab308', street:'#ef4444', other:'#94a3b8'};
+function pkColor(t){ return PK_COLOR[t] || PK_COLOR.other; }
+function pkTypeChanged(i){
+  const t = document.getElementById('pk-type-'+i).value, c = pkColor(t), row = document.getElementById('pk-row-'+i), head = document.getElementById('pk-head-'+i);
+  if (row) { row.style.borderColor = c; row.style.borderLeftColor = c; }
+  if (head) { head.style.background = c; const tt = head.querySelector('[data-pk-typ]'); if (tt) tt.textContent = tr((PK_TYPES.find(x=>x[0]===t)||PK_TYPES[3])[1]); }
+  markChanged();
+}
 const PK_IN = 'padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;width:100%;box-sizing:border-box';
 
 // Uložený rozměr je v centimetrech (číslo) → zobraz v metrech; rozepsaný text nech, jak je.
@@ -1742,9 +1754,10 @@ function renderParking(items) {
   const lab = t => `<div style="font-size:11px;color:var(--muted);margin-bottom:3px">${t}</div>`;
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === (cur||'') ? ' selected' : ''}>${t}</option>`).join('');
   return items.map((p, i) => `
-    <div id="pk-row-${i}" style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--surface2)">
+    <div id="pk-row-${i}" style="border:1.5px solid ${pkColor(p.type||'garage')};border-left:8px solid ${pkColor(p.type||'garage')};border-radius:12px;padding:0 12px 12px;margin-bottom:22px;background:var(--surface2);overflow:hidden">
+      <div id="pk-head-${i}" style="margin:0 -12px 12px;padding:8px 14px;background:${pkColor(p.type||'garage')};color:#0a0b0f;font-size:13.5px;font-weight:800;letter-spacing:.3px"><span>Místo</span> ${i+1} · <span data-pk-typ>${(PK_TYPES.find(x=>x[0]===(p.type||'garage'))||PK_TYPES[3])[1]}</span></div>
       <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px;align-items:center">
-        <select id="pk-type-${i}" onchange="markChanged()" title="Typ místa" style="${PK_IN};font-weight:700">${opts(PK_TYPES, p.type||'garage')}</select>
+        <select id="pk-type-${i}" onchange="pkTypeChanged(${i})" title="Typ místa" style="${PK_IN};font-weight:700">${opts(PK_TYPES, p.type||'garage')}</select>
         ${inp(i, 'name', 'Název (např. Garáž hotelu, Parkoviště na náměstí)', p.name||'')}
         <button type="button" onclick="removeParking(${i})" title="Odebrat" style="background:rgba(255,80,80,.15);border:1px solid rgba(255,80,80,.3);color:#ff5050;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px">✕</button>
       </div>
@@ -3504,8 +3517,8 @@ function renderOnboarding(){
   const idx=OB_STAGES.findIndex(s=>s.fields.some(f=>!obHasVal(h,f)));
   if(idx===-1){
     el.innerHTML=`<div style="background:linear-gradient(135deg,#0f3d2e,#16a34a);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div><div style="font-size:16px;font-weight:800">🎉 Hotovo! Alex je plně připraven</div>
-      <div style="font-size:12px;opacity:.9;margin-top:2px">Vyplnil jste všechna doporučená pole. Alex teď hostům odpoví na to nejdůležitější.</div></div>
+      <div><div style="font-size:16px;font-weight:800">🎉 Základ je hotový, Alex je připravena</div>
+      <div style="font-size:12.5px;opacity:.95;margin-top:3px;line-height:1.5">Vyplnili jste všechna doporučená pole, Alex teď hostům odpoví na to nejdůležitější. <strong>Doplňujte dál průběžně:</strong> čím víc toho o hotelu ví, tím lépe hostům poradí.</div></div>
       <button onclick="dismissOnboarding()" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer">Skrýt</button></div>`;
     translateDom(el);
     return;
