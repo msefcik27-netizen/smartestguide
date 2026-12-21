@@ -77,12 +77,10 @@ def test_room_count_is_told_to_alex():
 
 
 def test_every_fact_appears_with_its_value():
-    hotel = {k: f"hodnota-{k}" for k in pf.KEYS}
-    b = pf.prompt_block(hotel)
     for label, keys in pf.FACTS:
-        assert f"- {label}: " in b
-        for k in keys:
-            assert f"hodnota-{k}" in b, k
+        for k in keys:   # každý klíč zvlášť — i starší název téhož údaje se musí k Alex dostat
+            assert f"- {label}: hodnota-{k}" in pf.prompt_block({k: f"hodnota-{k}"}), k
+    b = pf.prompt_block({k: f"hodnota-{k}" for k in pf.KEYS})
     assert len(b.splitlines()) == len(pf.FACTS)
 
 
@@ -99,8 +97,12 @@ def test_same_fact_under_two_names():
     assert "- Lobby / hotelový bar: Lobby bar 10–24" in pf.prompt_block({"bar_info": "Lobby bar 10–24"})
     assert "- Lobby / hotelový bar: Starý bar" in pf.prompt_block({"bar": "Starý bar"})
     assert "- Domácí mazlíčci (pet policy): Psi vítáni" in pf.prompt_block({"pets_policy": "Psi vítáni"})
-    assert pf.value({"pet_policy": "Psi vítáni", "pets_policy": "psi vítáni"}, ("pet_policy", "pets_policy")) == "Psi vítáni"
-    assert pf.value({"pet_policy": "Jen psi", "pets_policy": "Psi i kočky"}, ("pet_policy", "pets_policy")) == "Jen psi / Psi i kočky"
+    assert "- Domácí mazlíčci (pet policy): Jen psi" in pf.prompt_block({"pet_policy": "Jen psi"})
+    # obě znění se liší (demo hotel 21. 12.: „not allowed" × „Psi a kočky jsou vítáni"): platí to,
+    # co hotel viděl a spravoval v portálu; dvě znění vedle sebe by si odporovala
+    both = pf.prompt_block({"pet_policy": "not allowed", "pets_policy": "Psi a kočky jsou vítáni"})
+    assert "- Domácí mazlíčci (pet policy): Psi a kočky jsou vítáni" in both and "not allowed" not in both
+    assert pf.value({"bar": "Starý bar", "bar_info": "Lobby bar"}, ("bar_info", "bar")) == "Lobby bar"
 
 
 def test_value_cannot_break_out_of_its_line():
@@ -111,10 +113,10 @@ def test_value_cannot_break_out_of_its_line():
 
 def test_portal_saves_pets_under_the_name_alex_reads():
     assert "'pets_policy'" not in HOTEL        # hlavní formulář už neukládá pod jiným názvem
-    assert "h.pet_policy || h.pets_policy" in HOTEL   # a dřív vyplněnou hodnotu ukáže
+    assert "h.pets_policy || h.pet_policy" in HOTEL   # a dřív vyplněnou hodnotu ukáže
     assert 'update_data["pets_policy"] = None' in APP
 
 
 def test_offline_fallback_of_guest_chat_knows_both_names():
     assert "h.bar_info||h.bar||" in GUEST
-    assert "h.pet_policy||h.pets_policy||" in GUEST
+    assert "h.pets_policy||h.pet_policy||" in GUEST

@@ -26,7 +26,7 @@ FACTS = [
     ("Půjčovna kol", ("bike_rental",)),
     ("Transfer / shuttle", ("transfer_info",)),
     ("Kongresový sál", ("congress_info",)),
-    ("Domácí mazlíčci (pet policy)", ("pet_policy", "pets_policy")),
+    ("Domácí mazlíčci (pet policy)", ("pets_policy", "pet_policy")),
     ("Bezbariérový přístup", ("accessibility",)),
 ]
 
@@ -48,13 +48,14 @@ def _clean(v) -> str:
 
 
 def value(hotel: dict, keys) -> str:
-    """Hodnota údaje; když je uložený pod víc názvy a liší se, vrátí obě znění (ať nic nezmizí)."""
-    out = []
+    """Hodnota údaje. Je-li uložený pod víc názvy, platí první vyplněný — pořadí klíčů ve FACTS je
+    pořadí přednosti (napřed to, co hotel vidí a spravuje v portálu). Dvě znění vedle sebe by si
+    mohla odporovat."""
     for k in keys:
         s = _clean((hotel or {}).get(k))
-        if s and s.lower() not in [x.lower() for x in out]:
-            out.append(s)
-    return " / ".join(out)
+        if s:
+            return s
+    return ""
 
 
 def prompt_block(hotel: dict) -> str:
