@@ -733,7 +733,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.59"
+APP_VERSION = "0.5.60"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -2742,7 +2742,8 @@ def _learn_ctx(token: str):
     return db, hotel, a
 
 def _learn_state(hotel: dict, a: dict) -> dict:
-    return {"status": "ok", "pending": alex_learn.pending(a, datetime.utcnow()),
+    pend = [p for p in alex_learn.pending(a, datetime.utcnow()) if not profile_facts.stale_unanswered(hotel, p)]
+    return {"status": "ok", "pending": pend,
             "learned": alex_learn.learned(hotel), "max": alex_learn.MAX_ANSWERS,
             "notify": hotel.get("unanswered_notify") is not False}
 
@@ -2771,7 +2772,7 @@ async def _send_unanswered_digests():
             if not to or not tok:
                 continue
             a = (db_load().get("analytics") or {}).get(hotel_id) or {}
-            rows = alex_learn.digest_new(h, a, now)
+            rows = [r for r in alex_learn.digest_new(h, a, now) if not profile_facts.stale_unanswered(h, r)]
             if not rows:
                 continue
             lang = COUNTRY_LANG_MAP.get((h.get("country") or "").upper(), "en")

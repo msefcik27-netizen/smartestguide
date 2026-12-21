@@ -120,3 +120,15 @@ def test_portal_saves_pets_under_the_name_alex_reads():
 def test_offline_fallback_of_guest_chat_knows_both_names():
     assert "h.bar_info||h.bar||" in GUEST
     assert "h.pets_policy||h.pet_policy||" in GUEST
+
+
+def test_stale_unanswered_hides_old_questions_now_answered_by_profile():
+    import profile_facts as pf
+    h = {"room_count": "90", "pets_policy": "Psi vítáni"}
+    old = "2026-12-21T14:09:00"
+    assert pf.stale_unanswered(h, {"q": "Kolik pokojů má tento hotel?", "at": old})
+    assert pf.stale_unanswered(h, {"q": "Můžu vzít psa?", "at": old})
+    # nevyplněné pole, jiný dotaz o pokoji, nebo nový dotaz po opravě zůstávají
+    assert not pf.stale_unanswered(h, {"q": "Máte půjčovnu kol?", "at": old})
+    assert not pf.stale_unanswered(h, {"q": "Je na pokoji fén?", "at": old})
+    assert not pf.stale_unanswered(h, {"q": "Kolik pokojů má tento hotel?", "at": "2026-12-22T10:00:00"})

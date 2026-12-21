@@ -1008,8 +1008,8 @@ async function loadHotel(){
       applyGuestLangUI();
       setTimeout(showPhotoHint,600);
       // Přidej WhatsApp tlačítko do quick replies pokud je nastaveno
-  if(hotelData.whatsapp_reception || hotelData.whatsapp_number){
-    const waNum = (hotelData.whatsapp_reception || hotelData.whatsapp_number).replace(/\s/g,'');
+  if(hotelData.whatsapp_number || hotelData.whatsapp_reception){
+    const waNum = (hotelData.whatsapp_number || hotelData.whatsapp_reception).replace(/\s/g,'');
     const waEl = document.getElementById('quick-whatsapp');
     if(waEl){
       waEl.style.display = 'inline-flex';
@@ -1414,8 +1414,8 @@ function startChat(){
   showHdrButtons();
 
   // Přidej WhatsApp tlačítko do quick replies pokud je nastaveno
-  if(hotelData.whatsapp_reception || hotelData.whatsapp_number){
-    const waNum = (hotelData.whatsapp_reception || hotelData.whatsapp_number).replace(/\s/g,'');
+  if(hotelData.whatsapp_number || hotelData.whatsapp_reception){
+    const waNum = (hotelData.whatsapp_number || hotelData.whatsapp_reception).replace(/\s/g,'');
     const waEl = document.getElementById('quick-whatsapp');
     if(waEl){
       waEl.style.display = 'inline-flex';
@@ -2879,7 +2879,11 @@ function telWaFor(digits){
   const norm=v=>{ const s=String(v||'').trim(); if(!/^(\+|00)/.test(s)) return ''; const d=s.replace(/\D/g,'').replace(/^00/,''); return d.length>=9?d:''; };
   const tail=d=>String(d||'').replace(/\D/g,'').slice(-9);
   const t=tail(digits); if(t.length<9) return '';
-  const wa=['whatsapp_number','whatsapp_reception','whatsapp_wellness','whatsapp_restaurant','whatsapp_sport'].map(k=>norm(h[k])).filter(Boolean);
+  // whatsapp_reception je starý klíč, který portál neukazuje ani neumí změnit. Když hotel vyplnil
+  // „WhatsApp — Recepce" (whatsapp_number), starý klíč se nepoužije — v demu v něm zůstalo vymyšlené
+  // číslo a WhatsApp ho otevíral i po přepsání čísla v portálu (Martin 21. 12.).
+  const recKeys=norm(h.whatsapp_number)?['whatsapp_number']:['whatsapp_reception'];
+  const wa=recKeys.concat(['whatsapp_wellness','whatsapp_restaurant','whatsapp_sport']).map(k=>norm(h[k])).filter(Boolean);
   const hit=wa.find(w=>tail(w)===t); if(hit) return hit;
   const rec=norm(h.whatsapp_number)||norm(h.whatsapp_reception);
   return (rec && tail(h.phone)===t) ? rec : '';
