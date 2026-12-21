@@ -2176,9 +2176,9 @@ function offlineReply(text, mode){
   if(t.includes('minibar'))
     return h.minibar||'Informace o minibaru zatím nejsou vyplněné — zeptejte se prosím na recepci.';
   if(t.includes('bar')&&!t.includes('minibar'))
-    return h.bar||'Informace o baru zatím nejsou vyplněné — zeptejte se prosím na recepci.';
+    return h.bar_info||h.bar||'Informace o baru zatím nejsou vyplněné — zeptejte se prosím na recepci.';
   if(t.includes('mazlíč')||t.includes('mazlic')||t.includes('pejsk')||t.includes('kočk')||t.includes('pet')||t.includes('dog'))
-    return h.pet_policy||'Pravidla pro domácí mazlíčky zatím nejsou vyplněná — zeptejte se prosím na recepci.';
+    return h.pets_policy||h.pet_policy||'Pravidla pro domácí mazlíčky zatím nejsou vyplněná — zeptejte se prosím na recepci.';
   if(t.includes('restaurac')||t.includes('restaurant')||t.includes('jídel')||t.includes('menu')||t.includes('oběd')||t.includes('večeř')||t.includes('lunch')||t.includes('dinner'))
     return h.restaurant_name?`Restaurace: **${h.restaurant_name}**.${h.dinner_hours?` Večeře: ${h.dinner_hours}.`:''}${h.lunch_hours?` Oběd: ${h.lunch_hours}.`:''}`:'Informace o restauraci zatím nejsou vyplněné — zeptejte se prosím na recepci.';
   if(t.includes('adres')||t.includes('address'))
