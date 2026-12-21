@@ -1060,7 +1060,7 @@ function renderPortal() {
       </table>
     `, ['wellness_info','fitness_info','pool_info','spa_info','room_service_hours'])}
 
-    ${renderSection('✨', 'Vybavení hotelu', 'Co hotel nabízí – hosté se mohou zeptat', `
+    ${renderSection('🛋️', 'Vybavení hotelu', 'Co hotel nabízí – hosté se mohou zeptat', `
       <table class="edit-table">
         <tr>
           <td>Vybavení</td>
@@ -3528,7 +3528,7 @@ function renderOnboarding(){
   const stagePct=Math.round(stageFilled/stage.fields.length*100);
   const stepsBar=OB_STAGES.map((s,i)=>{
     const complete=s.fields.every(f=>obHasVal(h,f));
-    const color=complete?'#16a34a':(i===idx?'#ff8a3d':'rgba(255,255,255,.25)');
+    const color=complete?'#16a34a':(i===idx?'#ff6b00':'rgba(11,61,56,.15)');
     return `<span style="flex:1;height:6px;border-radius:3px;background:${color}"></span>`;
   }).join('');
   const rowsHtml=stage.fields.map(f=>{
@@ -3546,16 +3546,16 @@ function renderOnboarding(){
     </div>`;
   }).join('');
   el.innerHTML=`
-    <div style="background:linear-gradient(135deg,#1a1a1a,#2a2a2a);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px">
+    <div style="background:linear-gradient(135deg,#d6f5ee,#bfecee);color:#0b3d38;border:1px solid #9bdcd2;border-radius:14px;padding:20px 22px;margin-bottom:20px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <div>
           <div style="font-size:16px;font-weight:800">🚀 Průvodce spuštěním <span style="font-size:12px;font-weight:600;opacity:.7">· krok ${idx+1}/${OB_STAGES.length}: ${stage.title}</span></div>
           <div style="font-size:12px;opacity:.85;margin-top:2px;max-width:540px">${stage.sub}. Vyplňte pole a další krok se odemkne sám.</div>
         </div>
-        <button onclick="dismissOnboarding()" style="background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer">Skrýt</button>
+        <button onclick="dismissOnboarding()" style="background:transparent;border:1px solid #9bdcd2;color:#0b3d38;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer">Skrýt</button>
       </div>
       <div style="display:flex;gap:6px;margin-top:14px">${stepsBar}</div>
-      <div style="font-size:12px;margin-top:8px">Tento krok: <strong style="color:#ff8a3d">${stagePct}%</strong> · celkově Alex připraven na <strong style="color:#ff8a3d">${pctAll}%</strong> (${filledAll}/${all.length})</div>
+      <div style="font-size:12px;margin-top:8px">Tento krok: <strong style="color:#e65100">${stagePct}%</strong> · celkově Alex připraven na <strong style="color:#e65100">${pctAll}%</strong> (${filledAll}/${all.length})</div>
       <div style="background:#fff;color:#1a1a1a;border-radius:10px;padding:4px 16px 12px;margin-top:14px">${rowsHtml}</div>
     </div>`;
   translateDom(el);
