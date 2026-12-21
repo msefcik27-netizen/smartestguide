@@ -2872,13 +2872,27 @@ function telBtn(label, fn){
   b.style.cssText='font:600 15px var(--font-body);padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer;text-align:left';
   b.onclick=fn; return b;
 }
+// Vrátí WhatsApp číslo hotelu (jen číslice s předvolbou) pro číslo, na které host klepl; jinak ''.
+// Shoda podle posledních 9 číslic; u čísla recepce se použije WhatsApp recepce.
+function telWaFor(digits){
+  const h=(typeof hotelData!=='undefined'&&hotelData)||{};
+  const norm=v=>{ const s=String(v||'').trim(); if(!/^(\+|00)/.test(s)) return ''; const d=s.replace(/\D/g,'').replace(/^00/,''); return d.length>=9?d:''; };
+  const tail=d=>String(d||'').replace(/\D/g,'').slice(-9);
+  const t=tail(digits); if(t.length<9) return '';
+  const wa=['whatsapp_number','whatsapp_reception','whatsapp_wellness','whatsapp_restaurant','whatsapp_sport'].map(k=>norm(h[k])).filter(Boolean);
+  const hit=wa.find(w=>tail(w)===t); if(hit) return hit;
+  const rec=norm(h.whatsapp_number)||norm(h.whatsapp_reception);
+  return (rec && tail(h.phone)===t) ? rec : '';
+}
 function telSheetOpen(href, shown){
   const num=href.replace(/^tel:/,''), digits=num.replace(/\D/g,'');
   document.getElementById('tel-sheet-num').textContent=shown||num;
   const box=document.getElementById('tel-sheet-btns'); box.innerHTML='';
   box.appendChild(telBtn(telT('call'), ()=>{ telSheetClose(); location.href=href; }));
-  // WhatsApp potřebuje číslo s předvolbou; bez ní tlačítko nenabízíme.
-  if(num.startsWith('+')) box.appendChild(telBtn(telT('wa'), ()=>{ telSheetClose(); window.open('https://wa.me/'+digits,'_blank'); }));
+  // WhatsApp jen na číslo, které hotel v portálu uvedl jako WhatsApp. Na pevné lince WhatsApp hlásil
+  // „není platné telefonní číslo" a host se nikam nedostal (Martin 20. 12.).
+  const wa=telWaFor(digits);
+  if(wa) box.appendChild(telBtn(telT('wa'), ()=>{ telSheetClose(); window.open('https://wa.me/'+wa,'_blank'); }));
   box.appendChild(telBtn(telT('save'), ()=>{
     const name=((typeof hotelData!=='undefined'&&hotelData&&hotelData.name)||'Hotel')+' – '+telT('rec');
     const vcf='BEGIN:VCARD\r\nVERSION:3.0\r\nFN:'+name.replace(/[\r\n,;]/g,' ')+'\r\nTEL;TYPE=WORK,VOICE:'+num+'\r\nEND:VCARD\r\n';
