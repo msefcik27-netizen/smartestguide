@@ -58,6 +58,41 @@ def value(hotel: dict, keys) -> str:
     return ""
 
 
+# Dotazy, které skončily v „Alex se učí" jen proto, že Alex pole z profilu dřív nedostávala.
+# Do nasazení opravy (0.5.59, 21. 12. 2026 14:42 UTC) se zapsaly a po opravě v seznamu dál visely,
+# i když odpověď v profilu je (Martin 21. 12.). Takové dotazy se v seznamu nezobrazují.
+# Novější dotazy zůstávají vždy: ty jsou skutečná mezera, Alex už pole znala.
+STALE_BEFORE = "2026-12-21T15:00:00"
+
+_HINTS = {
+    "room_count": r"(kolik|po[čc]et|ko[ľl]ko|how many|number of|wie viele|anzahl).{0,25}(pokoj|izb|rooms?\b|zimmer)",
+    "bar_info": r"\bbar\b|\bbaru\b|\bbarem\b|lobby",
+    "spa_info": r"\bspa\b|mas[áa][žz]|massag",
+    "room_service_hours": r"room ?service|zimmerservice|roomservice",
+    "laundry_info": r"pr[áa]deln|[čc]ist[íi]rn|vyprat|pran[íi]e|laundry|dry.?clean|w[äa]scher|reinigung",
+    "bike_rental": r"\bkol[oaeu]\b|kolech|bicyk|\bbikes?\b|fahrr[äa]d",
+    "transfer_info": r"transfer|shuttle|leti[šs]t|letisk|airport|flughafen",
+    "congress_info": r"kongres|konferen|conference|meeting.?room|tagung",
+    "pets_policy": r"\bps[aeiy]?\b|\bpes\b|psem|pejs|mazl[íi]|zv[íi][řr]|ko[čc]k|\bdogs?\b|\bpets?\b|\bcats?\b|\bhund|haustier",
+    "accessibility": r"bezbari[ée]r|voz[íi][čc]|invalid|wheel.?chair|accessib|barrierefrei|rollstuhl",
+}
+
+
+def answered_by_profile(hotel: dict, question: str) -> bool:
+    """True, když se dotaz týká údaje, který má hotel v profilu vyplněný."""
+    q = str(question or "").lower()
+    for _, keys in FACTS:
+        pat = _HINTS.get(keys[0])
+        if pat and re.search(pat, q) and value(hotel, keys):
+            return True
+    return False
+
+
+def stale_unanswered(hotel: dict, row: dict) -> bool:
+    """Dotaz z doby před opravou, na který teď odpovídá vyplněný profil."""
+    return str(row.get("at", "")) < STALE_BEFORE and answered_by_profile(hotel, row.get("q", ""))
+
+
 def prompt_block(hotel: dict) -> str:
     """Řádky do „Hotel information" v promptu Alex. Nevyplněné údaje dostanou „N/A", aby Alex
     věděla, že je hotel neuvedl, a nic si nedomýšlela."""
