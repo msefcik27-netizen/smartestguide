@@ -25,6 +25,7 @@ import kb_routes       # znalostní báze hotelu (dokumenty, cloudové disky, as
 import sg_api          # veřejné API /api/v1 a onboarding vývojářů — testy v test_sg_api.py
 import sg_mcp          # napojení pro AI asistenty (MCP, adresa /mcp) — testy v test_sg_mcp.py
 import contacts        # další kontakty hotelu (telefon / e-mail / WhatsApp s názvem a poznámkou) — testy v test_contacts.py
+import profile_facts   # pole profilu z portálu, která Alex musí znát (počet pokojů, bar, spa…) — testy v test_profile_facts.py
 import places          # místa v okolí s volitelným odkazem na mapu („Název | https://…") — testy v test_places.py
 import parking         # místa k parkování a max. rozměry vozu („vejde se moje auto?") — testy v test_parking.py
 import partners        # doporučené (spřátelené) firmy: ručně, z webu nebo z vyfoceného letáku — testy v test_partners.py
@@ -732,7 +733,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.58"
+APP_VERSION = "0.5.59"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -2534,6 +2535,10 @@ def hotel_portal_update(token: str, data: dict = Body(default={})):
         update_data["nav_restaurant"] = ((rests[0].get("directions") if rests else "") or None)
         menus = [m.get("url") for r in rests for m in (r.get("menus") or []) if m.get("url")]
         update_data["menu_urls"] = menus or None
+    # Mazlíčci: hlavní formulář dřív ukládal „pets_policy", průvodce a správa „pet_policy" (Alex četla
+    # jen to druhé). Formulář teď posílá „pet_policy"; staré pole se vyprázdní, ať nezůstane viset.
+    if "pet_policy" in update_data and "pets_policy" not in update_data:
+        update_data["pets_policy"] = None
     current = db["hotels"][h["id"]]
     # Nastavení zápisu do rezervace (APALEO_ZAPIS_DO_REZERVACE_NAVRH.md, pravidla 1–4):
     # portál posílá libovolná pole, ale tahle rozhodují o tom, co smí Alex objednat na účet
@@ -9047,7 +9052,7 @@ GREETING ONLY ONCE (CRITICAL — 27. 11. 2026): Greet the guest and use their na
 
 CLOSING A REPLY: When you end a reply by offering more help, offer YOUR help — do not ask what the guest wants. Czech: "Mohu vám ještě s něčím pomoci?" or "Ráda vám poradím i s čímkoli dalším." NOT "Chcete ještě něco?" / "Máte ještě nějaké přání?". Same in every language: offer assistance, don't interrogate. Keep it to one short sentence, and skip it entirely when it would sound repetitive.
 
-ACCURACY RULE (CRITICAL — never break this): Answer ONLY from the hotel information provided below. If a detail is missing, empty, marked "N/A" or "neuvedeno", do NOT guess or invent it. Instead say you don't have that specific information and offer to connect the guest with reception (use the reception phone or WhatsApp number if listed). Never make up prices, opening hours, room numbers, allergen or dietary details, policies, or availability. For safety-critical topics (allergens, medical, payments, prices) always recommend confirming directly with hotel staff. It is always better to admit you don't know than to state something that might be wrong.
+ACCURACY RULE (CRITICAL — never break this): Answer ONLY from the hotel information provided below. If a detail is missing, empty, marked "N/A", "None" or "neuvedeno", do NOT guess or invent it. Instead say you don't have that specific information and offer to connect the guest with reception (use the reception phone or WhatsApp number if listed). Never make up prices, opening hours, room numbers, allergen or dietary details, policies, or availability. For safety-critical topics (allergens, medical, payments, prices) always recommend confirming directly with hotel staff. It is always better to admit you don't know than to state something that might be wrong.
 
 WHAT YOU CAN AND CANNOT DO (CRITICAL — doplněno 25. 11. 2026 po noční zkoušce):
 - You are a chat assistant. You CANNOT phone or message reception, send staff to a room, book, cancel, reserve or change anything by yourself. NEVER say or imply that you passed something on, informed the staff, arranged or booked something ("předala jsem to recepci", "personál už o tom ví", "I have notified housekeeping") — UNLESS a later system block in this conversation explicitly confirms that a request or order was recorded. Without such confirmation, tell the guest honestly that you cannot arrange it from here and give them the reception contact so they can. Do NOT promise on behalf of the staff either: never say that staff WILL bring, send or fix something, or how fast ("personál vám ručníky hned přinese") — you do not know that. Say only that the guest can ask reception for it.
@@ -9081,7 +9086,7 @@ Hotel information:
 - Wellness: {h.get('wellness_info', 'N/A')}
 - Počet lůžek / kapacita: {h.get('bed_count', 'N/A')}
 - Hvězdičky: {h.get('star_rating', 'N/A')}
-- Domácí mazlíčci (pet policy): {h.get('pet_policy', 'N/A')}
+{profile_facts.prompt_block(h)}
 - Poplatek za mazlíčka: {h.get('pet_fee', 'N/A')}
 - Turistický/místní poplatek: {h.get('tourist_tax', 'N/A')}
 - Platební metody: {h.get('payment_methods', 'N/A')}
@@ -9089,7 +9094,6 @@ Hotel information:
 - Bazén: {h.get('pool_info', 'N/A')}
 - Fitness: {h.get('fitness_info', 'N/A')}
 - Minibar: {h.get('minibar', 'N/A')}
-- Bar: {h.get('bar', 'N/A')}
 - WhatsApp Recepce: {h.get('whatsapp_number', 'N/A')}
 
 ORIENTACE V HOTELU (krok za krokem):
