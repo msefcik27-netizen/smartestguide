@@ -734,7 +734,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.61"
+APP_VERSION = "0.5.62"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -11265,7 +11265,7 @@ PRIVACY_CS = LEGAL_CSS + """
 <div class="container">
   <a href="/landing" class="back">← Zpět na hlavní stránku</a>
   <h1>Zásady ochrany osobních údajů</h1>
-  <div class="subtitle">Poskytovatele aplikace SmartestGuide · Účinnost od 1. 6. 2025 · Naposledy aktualizováno 19. 12. 2026</div>
+  <div class="subtitle">Poskytovatele aplikace SmartestGuide · Účinnost od 1. 6. 2025 · Naposledy aktualizováno 22. 12. 2026</div>
 
   <h2>I. Úvodní ustanovení</h2>
   <h3>Správce osobních údajů</h3>
@@ -11305,7 +11305,7 @@ PRIVACY_CS = LEGAL_CSS + """
     <li><strong>Brevo (Sendinblue GmbH, Německo)</strong> — odesílání transakčních e-mailů hotelům.</li>
   </ul>
   <h3>Mapy a počasí</h3>
-  <p>Mapu a počasí načítá váš prohlížeč přímo od jejich poskytovatelů. Ti při tom vidí technické údaje spojení (zejména IP adresu) a hledanou adresu nebo místo; jméno, číslo pokoje ani obsah konverzace jim neposíláme.</p>
+  <p>Mapu a počasí načítá váš prohlížeč přímo od jejich poskytovatelů. Ti při tom vidí technické údaje spojení (zejména IP adresu) a hledanou adresu nebo místo; jméno, číslo pokoje ani obsah konverzace jim neposíláme. Aby asistentka Alex uměla odpovědět na otázku na počasí, ptá se na ně u stejných poskytovatelů i náš server; posílá jim jen polohu nebo adresu hotelu, o hostovi žádný údaj.</p>
   <ul>
     <li><strong>OpenStreetMap</strong> (OpenStreetMap Foundation, Spojené království) — mapové podklady a hledání adres: v hotelovém portálu při vyznačení místa na mapě, v aplikaci hosta při zjištění polohy hotelu pro počasí.</li>
     <li><strong>jsDelivr</strong> — doručení mapové knihovny do hotelového portálu; načte se až ve chvíli, kdy hotel mapu otevře.</li>
@@ -11355,7 +11355,7 @@ PRIVACY_EN = LEGAL_CSS + """
 <div class="container">
   <a href="/landing" class="back">← Back to homepage</a>
   <h1>Privacy Policy</h1>
-  <div class="subtitle">SmartestGuide application provider · Effective from 1 June 2025 · Last updated 19 December 2026</div>
+  <div class="subtitle">SmartestGuide application provider · Effective from 1 June 2025 · Last updated 22 December 2026</div>
 
   <h2>I. Introduction</h2>
   <h3>Data Controller</h3>
@@ -11395,7 +11395,7 @@ PRIVACY_EN = LEGAL_CSS + """
     <li><strong>Brevo (Sendinblue GmbH, Germany)</strong> — transactional e-mails to hotels.</li>
   </ul>
   <h3>Maps and weather</h3>
-  <p>Maps and weather are loaded by your browser directly from their providers. In doing so they see technical connection data (in particular the IP address) and the address or place being searched; we do not send them your name, room number or conversation content.</p>
+  <p>Maps and weather are loaded by your browser directly from their providers. In doing so they see technical connection data (in particular the IP address) and the address or place being searched; we do not send them your name, room number or conversation content. So that the assistant Alex can answer questions about the weather, our server also asks the same providers for it; it sends them only the hotel's location or address and no data about the guest.</p>
   <ul>
     <li><strong>OpenStreetMap</strong> (OpenStreetMap Foundation, United Kingdom) — map tiles and address search: in the hotel portal when marking a place on the map, in the guest app when locating the hotel for the weather.</li>
     <li><strong>jsDelivr</strong> — delivery of the map library to the hotel portal; it is loaded only when the hotel opens the map.</li>
