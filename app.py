@@ -27,6 +27,7 @@ import sg_mcp          # napojení pro AI asistenty (MCP, adresa /mcp) — testy
 import contacts        # další kontakty hotelu (telefon / e-mail / WhatsApp s názvem a poznámkou) — testy v test_contacts.py
 import profile_facts   # pole profilu z portálu, která Alex musí znát (počet pokojů, bar, spa…) — testy v test_profile_facts.py
 import places          # místa v okolí s volitelným odkazem na mapu („Název | https://…") — testy v test_places.py
+import weather         # počasí u hotelu pro Alex (Open-Meteo, 15 min v paměti) — testy v test_weather.py
 import parking         # místa k parkování a max. rozměry vozu („vejde se moje auto?") — testy v test_parking.py
 import partners        # doporučené (spřátelené) firmy: ručně, z webu nebo z vyfoceného letáku — testy v test_partners.py
 import ratings         # hodnocení odpovědí palcem (host v chatu, hotel v portálu) — testy v test_ratings.py
@@ -733,7 +734,7 @@ app = FastAPI(title="SmartestGuide", version="0.2.0", lifespan=lifespan,
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), check_dir=False), name="static")  # self-host fotek, fontů a log (GDPR — nic z Google/Pexels CDN)
 
 # Verze aplikace — zvyš při každém deployi
-APP_VERSION = "0.5.60"
+APP_VERSION = "0.5.61"
 import time as _time
 APP_START_TIME = _time.strftime("%Y-%m-%d %H:%M UTC", _time.gmtime())
 
@@ -9259,6 +9260,11 @@ Guest name: {req.guest_name or 'Guest'}"""
                   "Use it when the guest asks what time or day it is, and to judge whether something is open right now, "
                   "how long until breakfast/check-out and similar. Say the time in the guest's language and usual format. "
                   "The guest's own device may be in another time zone — always speak in hotel local time.")
+    # Počasí u hotelu (Durek 21. 12. 2026: na teplotu venku Alex odkázala na jinou aplikaci).
+    # Do stejného bloku jako čas — mění se, do kešovaného profilu nepatří.
+    _weather_block = await weather.block(h)
+    if _weather_block:
+        _now_block += "\n\n" + _weather_block
 
     # Srovnání modelů: jen na zkušební verzi a jen modely ze seznamu; ostrá verze pole ignoruje.
     _test_model = req.test_model if (_SEO_IS_STAGING and req.test_model in _CHAT_TEST_MODELS) else ""

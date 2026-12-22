@@ -348,7 +348,7 @@
     .err-page h2{font-family:var(--font-head);font-size:20px;margin-bottom:10px}
     .err-page p{color:var(--muted);font-size:14px;line-height:1.7}
   /* PWA install banner */
-#pwa-banner{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(90deg,#00d4aa 0%,#00d4aa 60%,#FF6B00 100%);color:#ffffff;padding:14px 18px;display:none;align-items:center;justify-content:space-between;gap:12px;z-index:500;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
+#pwa-banner{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(90deg,#00d4aa 0%,#00d4aa 60%,#FF6B00 100%);color:#ffffff;padding:14px 18px;display:none;align-items:center;justify-content:space-between;gap:12px;z-index:45;box-shadow:0 -4px 20px rgba(0,0,0,.3)}   /* pod listy (50+): lišta dřív zakrývala jejich tlačítko Zavřít */
 #pwa-banner.show{display:flex}
 .pwa-banner-text{font-size:13px;font-weight:500;flex:1}
 .pwa-banner-text strong{display:block;font-size:14px;margin-bottom:2px}
@@ -2136,16 +2136,10 @@ function openWhatsAppMenu(){
   ].filter(d => d.num);
   if(depts.length === 0) return;
   if(depts.length === 1){ openWhatsApp(depts[0].key); return; }
-  // Zobraz výběr oddělení
-  let existing = document.getElementById('wa-dept-popup');
-  if(existing){ existing.remove(); return; }
-  const popup = document.createElement('div');
-  popup.id = 'wa-dept-popup';
-  popup.style.cssText = 'position:fixed;bottom:80px;right:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;z-index:200;box-shadow:0 8px 32px rgba(0,0,0,.5);min-width:200px';
-  popup.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:4px 8px 8px;text-transform:uppercase;letter-spacing:.6px">'+uiT('wa_title')+'</div>'
-    + depts.map(d => `<button onclick="openWhatsApp('${d.key}');document.getElementById('wa-dept-popup').remove()" style="display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;text-align:left" onmouseover="this.style.background='rgba(255,107,0,.1)'" onmouseout="this.style.background='none'">${d.label}</button>`).join('');
-  document.body.appendChild(popup);
-  setTimeout(() => document.addEventListener('click', function h(e){ if(!popup.contains(e.target)){popup.remove();document.removeEventListener('click',h);} }), 100);
+  // Výběr oddělení ve stejném listu jako volba mapy. Dřív to bylo okénko vpravo dole bez pozadí
+  // (barva --card neexistuje), takže jím prosvítal text chatu a nedalo se číst (Martin 21. 12. 2026).
+  showX(uiT('wa_title'), depts.map(d =>
+    `<button type="button" class="x-opt" onclick="hideX();openWhatsApp('${d.key}')">${esc(d.label)}</button>`).join(''));
 }
 
 function offlineReply(text, mode){
@@ -2916,6 +2910,42 @@ document.addEventListener('click', e=>{
   if(!a) return;
   e.preventDefault(); telSheetOpen(a.getAttribute('href'), a.textContent.trim());
 }, true);
+
+// ══ SYSTÉMOVÉ TLAČÍTKO ZPĚT ══════════════════════
+// Šipka zpět v telefonu má zavřít otevřené okno (závada, info, mapy, jazyk, telefon), ne vyhodit
+// hosta z aplikace (Martin 21. 12. 2026). Při otevření okna se do historie přidá jeden krok;
+// zpět ho spotřebuje a okno se zavře. Zavře-li host okno tlačítkem, krok se vrátí sám.
+(function(){
+  const LAYERS=[
+    {el:()=>document.getElementById('tel-sheet'),   open:e=>e.style.display==='flex',       close:()=>telSheetClose()},
+    {el:()=>document.getElementById('lang-sheet'),  open:e=>e.classList.contains('open'),   close:()=>closeLangSheet()},
+    {el:()=>document.getElementById('x-overlay'),   open:e=>e.classList.contains('show'),   close:()=>hideX()},
+    {el:()=>document.getElementById('info-overlay'),open:e=>e.classList.contains('show'),   close:()=>hideInfo()}
+  ];
+  const top=()=>LAYERS.find(l=>{ const e=l.el(); return e&&l.open(e); });
+  const H=window.history;   // holé „history" je v téhle stránce pole se zprávami chatu
+  let armed=false, undoing=false;
+  function sync(){
+    try{
+      if(top()){
+        if(!armed&&!undoing){ H.pushState({sgLayer:1},''); armed=true; }
+      }else if(armed&&!undoing){
+        // Se zpožděním: zavření okna často hned spouští vytáčení nebo otevření mapy, krok zpět by to přerušil.
+        armed=false; undoing=true;
+        setTimeout(()=>{ if(undoing){ try{ H.back(); }catch(e){ undoing=false; } } }, 400);
+      }
+    }catch(e){}
+  }
+  window.addEventListener('popstate', ()=>{
+    if(undoing){ undoing=false; sync(); return; }   // krok vrácený po zavření tlačítkem
+    armed=false;
+    const l=top(); if(l){ try{ l.close(); }catch(e){} }
+  });
+  try{
+    const mo=new MutationObserver(sync);
+    LAYERS.forEach(l=>{ const e=l.el(); if(e) mo.observe(e,{attributes:true,attributeFilter:['class','style']}); });
+  }catch(e){}
+})();
 </script>
 
 </body>
